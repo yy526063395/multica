@@ -12,6 +12,10 @@ name: Build Unsigned iOS IPA
 # sideloading (free Apple IDs expire every 7 days; paid accounts last 1 year).
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mobile-ios-unsigned.yml"
   workflow_dispatch:
     inputs:
       app_env:
@@ -79,10 +83,10 @@ jobs:
 
       - name: Configure environment variables
         env:
-          APP_ENV: ${{ inputs.app_env }}
-          INPUT_API_URL: ${{ inputs.api_url }}
-          INPUT_WEB_URL: ${{ inputs.web_url }}
-          INPUT_BUNDLE_ID: ${{ inputs.bundle_id }}
+          APP_ENV: ${{ inputs.app_env || 'production' }}
+          INPUT_API_URL: ${{ inputs.api_url || '' }}
+          INPUT_WEB_URL: ${{ inputs.web_url || '' }}
+          INPUT_BUNDLE_ID: ${{ inputs.bundle_id || '' }}
         run: |
           cd apps/mobile
           ENV_FILE=".env.${APP_ENV}"
