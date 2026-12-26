@@ -39,6 +39,7 @@ import {
   Tag,
   Users,
   ArrowUpRight,
+  X,
 } from "@multica/ui/icons";
 import { BreadcrumbHeader, type BreadcrumbSegment } from "../../layout/breadcrumb-header";
 import { Card } from "@multica/ui/components/ui/card";
@@ -105,6 +106,11 @@ import { LabelPicker } from "./pickers/label-picker";
 import { CustomPropertyValueEditor, CustomPropertyValueDisplay } from "./pickers/custom-property-picker";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { IssueActionsDropdown, IssueSnoozeBar, useIssuePageMenu, useIssueActions, useArchivedInboxItemId, IssueActionsContextMenu, IssueContextMenuProvider } from "../actions";
+import {
+  IssueHeaderReviewButton,
+  IssueHeaderReviewProgressButton,
+  IssueReviewProgressPanel,
+} from "./issue-review-panel";
 import { runConfirmIntent } from "../actions/run-confirm-gate";
 import {
   captureSingleIssueUndoSnapshot,
@@ -1422,8 +1428,12 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     deliverableJump.linkedRequestToken === linkedRequestToken ? deliverableJump : null;
   const highlightCommentId = activeDeliverableJump?.commentId ?? linkedCommentId;
   const highlightRequestToken = activeDeliverableJump?.token ?? linkedRequestToken;
+  const [splitSubIssueId, setSplitSubIssueId] = useState<string | null>(null);
+  const [reviewViewActive, setReviewViewActive] = useState(false);
   useEffect(() => {
     setDeliverableJump(null);
+    setSplitSubIssueId(null);
+    setReviewViewActive(false);
   }, [id, linkedCommentId, linkedRequestToken]);
   const user = useAuthStore((s) => s.user);
   const paths = useWorkspacePaths();
@@ -4178,6 +4188,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   });
 
   const issueClosed = !!issue && ["done", "closed"].includes(resolveStatusCategory(issue.status));
+  const issueDone = !!issue && resolveStatusCategory(issue.status) === "done";
   const sidebarAddables = useIssueSidebarAddables({
     issueId: id,
     closed: issueClosed,
@@ -4941,6 +4952,15 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 </motion.div>
               )}
             </AnimatePresence>
+            {!guest && (
+              <IssueHeaderReviewProgressButton
+                wsId={wsId}
+                issueId={issue.id}
+                issueStatus={issue.status}
+                active={reviewViewActive}
+                onToggle={() => setReviewViewActive((v) => !v)}
+              />
+            )}
             {inboxBar ? (
               <div className="flex min-w-0 items-center gap-1 empty:hidden after:mx-1 after:h-4 after:w-px after:bg-border">
                 {inboxBar}
@@ -4960,6 +4980,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 onExpandHandoffs={handleExpandHandoffGroup}
                 onJumpToBottom={jumpToLatest.jump}
                 tailPending={timelineTailPending}
+              />
+            )}
+            {!guest && (issueDone || issue.status === "pending_review") && (
+              <IssueHeaderReviewButton
+                wsId={wsId}
+                issueId={issue.id}
+                prominent={issue.status === "pending_review"}
               />
             )}
             {!guest ? (
@@ -5049,6 +5076,23 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 : "animate-inbox-enter-prev"),
           )}
         >
+          {reviewViewActive && !guest ? (
+            <IssueReviewProgressPanel
+              wsId={wsId}
+              issueId={issue.id}
+              issueStatus={issue.status}
+              currentUserName={user?.name}
+              activeSubIssueId={splitSubIssueId}
+              onInspectSubIssue={
+                !isPeek && !isMobile
+                  ? (subId) => setSplitSubIssueId((cur) => (cur === subId ? null : subId))
+                  : undefined
+              }
+              onBackToDetail={() => setReviewViewActive(false)}
+              className="my-0"
+            />
+          ) : (
+          <>
           <IssueDuplicateBanner
             issue={issue}
             onUnmark={() =>
@@ -5849,6 +5893,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               </ReplyComposer>
             )}
           </div>
+          </>
+          )}
         </div>
         </div>
 
@@ -5957,6 +6003,37 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
   const sidebarOverridden = previewing || sidebarYielded;
   const sidebarGuard = sidebarOverridden || restoringFromPeek;
+
+  if (splitSubIssueId) {
+    return withPreview(
+      <div ref={dock.hostRef} className="group/preview relative flex min-h-0 min-w-0 flex-1">
+        <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0">
+          <ResizablePanel id="content" defaultSize="54%" minSize="38%">
+            {detailContent}
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel id="review-subissue-split" defaultSize="46%" minSize="34%">
+            <div className="flex h-full min-h-0 flex-col border-l border-border bg-page-canvas">
+              <IssueDetail
+                issueId={splitSubIssueId}
+                variant="peek"
+                readsInbox={false}
+                trailingActions={
+                  <IconButton
+                    label={t(($) => $.detail.review_agent_close)}
+                    tooltipSide="bottom"
+                    onClick={() => setSplitSubIssueId(null)}
+                  >
+                    <X className="size-4" />
+                  </IconButton>
+                }
+              />
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>,
+    );
+  }
   return withPreview(
     <div ref={dock.hostRef} className="group/preview relative flex min-h-0 min-w-0 flex-1">
       {/* A preview or outer issue peek borrows the right slot. Keep the

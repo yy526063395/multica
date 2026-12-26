@@ -13,7 +13,8 @@ SELECT i.*,
        ARRAY(SELECT il.label_id::text FROM issue_to_label il
              WHERE iss.id IS NOT NULL AND il.issue_id = iss.id
              ORDER BY il.label_id)::text[] AS issue_label_ids,
-       iss.title AS issue_title
+       iss.title AS issue_title,
+       iss.parent_issue_id AS issue_parent_id
 FROM inbox_item i
 LEFT JOIN issue iss ON iss.id = i.issue_id
 WHERE i.workspace_id = $1 AND i.recipient_type = $2 AND i.recipient_id = $3 AND i.archived = false
@@ -113,7 +114,8 @@ SELECT i.*,
        ARRAY(SELECT il.label_id::text FROM issue_to_label il
              WHERE iss.id IS NOT NULL AND il.issue_id = iss.id
              ORDER BY il.label_id)::text[] AS issue_label_ids,
-       iss.title AS issue_title
+       iss.title AS issue_title,
+       iss.parent_issue_id AS issue_parent_id
 FROM inbox_item i
 JOIN selected_ids selected ON selected.id = i.id
 LEFT JOIN issue iss ON iss.id = i.issue_id

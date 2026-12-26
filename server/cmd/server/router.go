@@ -1833,6 +1833,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	// purpose: the bearer token in the URL path IS the credential. Workspace
 	// context is derived from the trigger row, never from request headers.
 	r.Post("/api/webhooks/autopilots/{token}", h.HandleAutopilotWebhook)
+	// Webhook ingress for review workflows (GitHub PR or generic JSON).
+	r.Post("/api/webhooks/reviews/{token}", h.HandleReviewWebhook)
 	// GitHub App webhook (no Multica auth — requests are authenticated via
 	// HMAC-SHA256 signature in the handler) and post-install setup callback.
 	r.Post("/api/webhooks/github", h.HandleGitHubWebhook)
@@ -2833,6 +2835,30 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/collaborators", h.AddAutopilotCollaborator)
 					r.Delete("/collaborators/{userId}", h.RemoveAutopilotCollaborator)
 				})
+			})
+
+			// Universal Review Workflows
+			r.Route("/api/reviews", func(r chi.Router) {
+				r.Get("/workspace", h.GetReviewWorkspace)
+				r.Get("/by-issue/{issueId}", h.GetReviewsByIssue)
+				r.Post("/from-issue/{issueId}", h.StartReviewForIssue)
+				r.Post("/workflows", h.CreateReviewWorkflow)
+				r.Route("/workflows/{id}", func(r chi.Router) {
+					r.Patch("/", h.UpdateReviewWorkflow)
+					r.Post("/duplicate", h.DuplicateReviewWorkflow)
+					r.Delete("/", h.DeleteReviewWorkflow)
+					r.Post("/eval-runs", h.RunReviewEvalSuite)
+				})
+				r.Post("/items", h.SubmitReviewItem)
+				r.Route("/items/{id}", func(r chi.Router) {
+					r.Post("/dispatch", h.DispatchReviewItemRound)
+					r.Post("/revision", h.PushReviewItemRevision)
+					r.Patch("/findings/{findingId}", h.ResolveReviewFinding)
+					r.With(handler.RequireHumanActor).Post("/approve", h.ApproveReviewItem)
+					r.Post("/ship", h.ShipReviewItem)
+					r.Post("/rollback", h.RollbackReviewItem)
+				})
+				r.Post("/eval-cases", h.CreateReviewEvalCase)
 			})
 
 			// Pins

@@ -120,6 +120,11 @@ export interface InboxItem {
    * Optional for the same older-backend reason as `issue_priority`.
    */
   issue_title?: string | null;
+  /**
+   * Parent issue ID of the linked issue, used to group sub-issues under
+   * their parent in the inbox tree. Optional for older backends.
+   */
+  issue_parent_id?: string | null;
   read: boolean;
   archived: boolean;
   created_at: string;
@@ -157,6 +162,11 @@ export interface SnoozedInboxIssue {
   issue_identifier?: string | null;
   /** The issue's title and status; absent from older servers, which leave the row to fetch the issue. */
   issue_title?: string | null;
+  /**
+   * Parent issue ID of the linked issue, used to group sub-issues under
+   * their parent in the inbox tree. Optional for older backends.
+   */
+  issue_parent_id?: string | null;
   issue_status?: IssueStatus | null;
   /** The issue's newest notification: the id the snooze endpoints take. */
   item_id: string;

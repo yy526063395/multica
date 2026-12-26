@@ -119,7 +119,10 @@ export type WSEventType =
   | "pull_request:updated"
   | "pull_request:unlinked"
   | "environment:changed"
-  | "wakeup:changed";
+  | "wakeup:changed"
+  | "review:workflow_changed"
+  | "review:item_changed"
+  | "review:eval_changed";
 
 export interface WSMessage<T = unknown> {
   type: WSEventType;
@@ -858,6 +861,9 @@ export interface WSEventPayloadMap {
   "environment:changed": { issue_id: string };
   /** Without `issue_id` the change reaches every issue in the workspace. */
   "wakeup:changed": { issue_id?: string };
+  "review:workflow_changed": { workflow_id?: string; action?: string };
+  "review:item_changed": { review_item_id?: string; workflow_id?: string };
+  "review:eval_changed": { workflow_id?: string };
 }
 
 /**

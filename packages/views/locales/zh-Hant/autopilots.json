@@ -703,5 +703,46 @@
       "quiet_description": "落入該時段的定時例行會順延到時段結束時執行，單項可單獨設定。",
       "save_error": "無法儲存工作區自動化規則"
     }
+  },
+  "reviews": {
+    "common": {},
+    "tabs": {},
+    "actions": {},
+    "domain": {},
+    "depth": {},
+    "risk": {},
+    "status": {},
+    "author_type": {},
+    "layer_role": {},
+    "layer_status": {},
+    "layers": {
+      "verification": {},
+      "required_checks": {},
+      "ai_review": {},
+      "security_review": {},
+      "human_approval": {},
+      "rollout_recovery": {}
+    },
+    "risk_reasons": {},
+    "templates": {
+      "code_pr": {},
+      "docs_content": {},
+      "release_config": {},
+      "design_ui": {}
+    },
+    "queue": {
+      "filter": {}
+    },
+    "findings": {
+      "severity": {},
+      "resolution": {}
+    },
+    "submit_dialog": {},
+    "rollback_dialog": {},
+    "create_dialog": {},
+    "delete_dialog": {},
+    "designer": {},
+    "guardrails": {},
+    "evals": {}
   }
 }

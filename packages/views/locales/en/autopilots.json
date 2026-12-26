@@ -708,5 +708,46 @@
       "quiet_description": "Scheduled routines wait until these hours end. A routine can set its own.",
       "save_error": "Could not save workspace automation settings"
     }
+  },
+  "reviews": {
+    "common": {},
+    "tabs": {},
+    "actions": {},
+    "domain": {},
+    "depth": {},
+    "risk": {},
+    "status": {},
+    "author_type": {},
+    "layer_role": {},
+    "layer_status": {},
+    "layers": {
+      "verification": {},
+      "required_checks": {},
+      "ai_review": {},
+      "security_review": {},
+      "human_approval": {},
+      "rollout_recovery": {}
+    },
+    "risk_reasons": {},
+    "templates": {
+      "code_pr": {},
+      "docs_content": {},
+      "release_config": {},
+      "design_ui": {}
+    },
+    "queue": {
+      "filter": {}
+    },
+    "findings": {
+      "severity": {},
+      "resolution": {}
+    },
+    "submit_dialog": {},
+    "rollback_dialog": {},
+    "create_dialog": {},
+    "delete_dialog": {},
+    "designer": {},
+    "guardrails": {},
+    "evals": {}
   }
 }

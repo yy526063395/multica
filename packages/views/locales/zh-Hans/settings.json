@@ -1888,6 +1888,45 @@
       "toast_cleaned": "已清理 {{count}} 项，释放 {{size}}",
       "toast_cleaned_partial": "已清理 {{count}} 项并释放 {{size}}，另有 {{failed}} 项失败：{{error}}",
       "toast_clean_failed": "清理失败：{{error}}"
+    },
+    "dynamic_island": {
+      "title": "桌面灵动岛提醒",
+      "description": "当需要需求人介入或需求完成时，在屏幕顶部居中显示灵动岛提醒。",
+      "region_label": "桌面灵动岛",
+      "preview_attention": "预览介入提醒",
+      "preview_completed": "预览完成提醒",
+      "save_failed": "无法保存桌面灵动岛设置。",
+      "kind": {
+        "needs_attention": "需要介入",
+        "completed": "需求完成"
+      },
+      "reasons": {
+        "question": "智能体提问，等待回复",
+        "blocked": "任务受阻，需要协助",
+        "task_failed": "执行失败，需要处理",
+        "review_requested": "请求评审确认",
+        "pending_review": "已交付，等待审核",
+        "app_action": "等待授权确认",
+        "mentioned": "提及了你",
+        "assigned": "已指派给你",
+        "action_required": "需要你的处理",
+        "issue_done": "需求已完成",
+        "ready_for_review": "已交付，待验收",
+        "task_completed": "任务已完成",
+        "children_done": "子任务已全部完成",
+        "blockers_done": "阻塞项已解除",
+        "quick_create_done": "快速建单已完成"
+      },
+      "actions": {
+        "open_attention": "立即处理",
+        "open_completed": "查看结果",
+        "collapse": "收起",
+        "expand": "展开详情",
+        "dismiss": "关闭提醒",
+        "dismiss_all": "全部清除",
+        "previous": "上一条提醒",
+        "next": "下一条提醒"
+      }
     }
   },
   "members": {

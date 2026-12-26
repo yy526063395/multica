@@ -703,5 +703,46 @@
       "quiet_description": "落入该时段的定时例行会顺延到时段结束时执行，单条可单独设置。",
       "save_error": "无法保存工作区自动化规则"
     }
+  },
+  "reviews": {
+    "common": {},
+    "tabs": {},
+    "actions": {},
+    "domain": {},
+    "depth": {},
+    "risk": {},
+    "status": {},
+    "author_type": {},
+    "layer_role": {},
+    "layer_status": {},
+    "layers": {
+      "verification": {},
+      "required_checks": {},
+      "ai_review": {},
+      "security_review": {},
+      "human_approval": {},
+      "rollout_recovery": {}
+    },
+    "risk_reasons": {},
+    "templates": {
+      "code_pr": {},
+      "docs_content": {},
+      "release_config": {},
+      "design_ui": {}
+    },
+    "queue": {
+      "filter": {}
+    },
+    "findings": {
+      "severity": {},
+      "resolution": {}
+    },
+    "submit_dialog": {},
+    "rollback_dialog": {},
+    "create_dialog": {},
+    "delete_dialog": {},
+    "designer": {},
+    "guardrails": {},
+    "evals": {}
   }
 }

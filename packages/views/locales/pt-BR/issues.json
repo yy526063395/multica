@@ -702,7 +702,11 @@
     "task_tree_collapse_one": "Recolher {{identifier}} ({{count}} subtarefa)",
     "task_tree_collapse_other": "Recolher {{identifier}} ({{count}} subtarefas)",
     "task_tree_expand_one": "Expandir {{identifier}} ({{count}} subtarefa)",
-    "task_tree_expand_other": "Expandir {{identifier}} ({{count}} subtarefas)"
+    "task_tree_expand_other": "Expandir {{identifier}} ({{count}} subtarefas)",
+    "add_row": {
+      "noun": {},
+      "menu": {}
+    }
   },
   "timeline": {
     "loading": "Carregando...",

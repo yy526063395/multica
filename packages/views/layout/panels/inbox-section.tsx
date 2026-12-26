@@ -33,6 +33,7 @@ import {
   useMarkInboxUnread,
 } from "@multica/core/inbox/mutations";
 import { deduplicateInboxItems, useInboxUnreadCount } from "@multica/core/inbox/queries";
+import { getInboxTreeMeta, type InboxTreeMeta } from "@multica/core/inbox/tree";
 import { inboxRowTime, inboxSnoozeReturnedAt } from "@multica/core/inbox/snooze";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { issueDetailOptions } from "@multica/core/issues/queries";
@@ -65,6 +66,7 @@ import { useInboxSnooze } from "../../inbox/components/use-inbox-snooze";
 import { useFilteredInboxRows } from "../../inbox/components/use-filtered-inbox-rows";
 import { useInboxIssuePrefetch, useRowHoverIntent } from "../../inbox/components/use-inbox-issue-prefetch";
 import { useTimeAgo } from "../../inbox/components/inbox-row-time";
+import { InboxTreeBranch } from "../../inbox/components/inbox-tree-branch";
 import {
   resolveInboxIssueStatus,
   useInboxMarkDoneEligible,
@@ -439,10 +441,12 @@ export function InboxSection({
     () => deduplicateInboxItems(list.notifications).length,
     [list.notifications],
   );
-  const renderRow = (item: InboxItem, measure?: RowMeasure) => (
+  const displayedTreeMeta = useMemo(() => getInboxTreeMeta(displayed), [displayed]);
+  const renderRow = (item: InboxItem, index: number, measure?: RowMeasure) => (
     <InboxRow
       key={item.id}
       item={item}
+      treeMeta={displayedTreeMeta[index]}
       // Two props rather than the object: a fresh object every render would
       // defeat the row's memo (the measuring ref keeps one identity).
       measureIndex={measure?.index}
@@ -540,7 +544,7 @@ export function InboxSection({
           ) : (
             <PanelList data-sidebar-list={INBOX_LIST} className={compact ? undefined : "space-y-0.5"}>
               <AnimatePresence initial={false} presenceAffectsLayout={false}>
-                {displayed.map((item) => renderRow(item))}
+                {displayed.map((item, index) => renderRow(item, index))}
               </AnimatePresence>
             </PanelList>
           )
@@ -756,7 +760,7 @@ function VirtualInboxList({
 }: {
   items: readonly InboxItem[];
   compact: boolean;
-  renderRow: (item: InboxItem, measure: RowMeasure) => ReactNode;
+  renderRow: (item: InboxItem, index: number, measure: RowMeasure) => ReactNode;
 }) {
   const scrollRef = usePanelScrollRef()!;
   const [list, setList] = useState<HTMLUListElement | null>(null);
@@ -810,7 +814,7 @@ function VirtualInboxList({
       className={compact ? undefined : "space-y-0.5"}
       style={{ paddingTop, paddingBottom }}
     >
-      {virtualRows.map((row) => renderRow(items[row.index]!, { index: row.index, ref: virtualizer.measureElement }))}
+      {virtualRows.map((row) => renderRow(items[row.index]!, row.index, { index: row.index, ref: virtualizer.measureElement }))}
     </PanelList>
   );
 }
@@ -1005,6 +1009,7 @@ interface InboxRowHandlers {
  */
 const InboxRow = memo(function InboxRow({
   item,
+  treeMeta,
   measureIndex,
   measureRef,
   href,
@@ -1017,6 +1022,7 @@ const InboxRow = memo(function InboxRow({
   handlers,
 }: {
   item: InboxItem;
+  treeMeta?: InboxTreeMeta;
   /** Set when the row is one of a virtualized list's window (`RowMeasure`). */
   measureIndex?: number;
   measureRef?: Ref<HTMLLIElement>;
@@ -1167,6 +1173,7 @@ const InboxRow = memo(function InboxRow({
             if (event.key === "Enter") setCardOpen(false);
           }}
           {...panelRowAnchor(active)}
+          data-inbox-depth={treeMeta?.depth ?? 0}
           className={cn(
             PANEL_ROW_CLASS,
             panelRowStateClass(active),
@@ -1177,6 +1184,7 @@ const InboxRow = memo(function InboxRow({
             agents && !(compact && unread) && "pr-2",
           )}
         >
+          <InboxTreeBranch meta={treeMeta} align={compact ? "center" : "top"} />
           {statusIcon ||
             (compact ? (
               <span title={typeLabels[item.type]} className="flex shrink-0 items-center">
@@ -1578,6 +1586,7 @@ function ArchivedSectionList({
   const clearFilters = useInboxFilterStore((state) => state.clearFilters);
   const openIndex = openKey ? items.findIndex((item) => inboxRowKey(item) === openKey) : -1;
   const { shown, more, hidden, expanded, toggle } = useSectionLimit(items, limit, openIndex);
+  const shownTreeMeta = useMemo(() => getInboxTreeMeta(shown), [shown]);
   if (items.length === 0) {
     if (query.isError) {
       return (
@@ -1606,10 +1615,11 @@ function ArchivedSectionList({
     <>
       <PanelList data-sidebar-list={INBOX_LIST}>
         <AnimatePresence initial={false} presenceAffectsLayout={false}>
-          {shown.map((item) => (
+          {shown.map((item, index) => (
             <ArchivedSectionRow
               key={item.id}
               item={item}
+              treeMeta={shownTreeMeta[index]}
               active={inboxRowKey(item) === openKey}
               onRestore={() => onRestore(item)}
             />
@@ -1637,10 +1647,12 @@ function ArchivedSectionList({
 
 function ArchivedSectionRow({
   item,
+  treeMeta,
   active,
   onRestore,
 }: {
   item: InboxItem;
+  treeMeta?: InboxTreeMeta;
   active: boolean;
   onRestore: () => void;
 }) {
@@ -1676,6 +1688,7 @@ function ArchivedSectionRow({
     >
       <div
         {...panelRowAnchor(active)}
+        data-inbox-depth={treeMeta?.depth ?? 0}
         onContextMenu={openContextMenu ? (event) => openContextMenu(item, event) : undefined}
         className={cn(
           PANEL_ROW_CLASS,
@@ -1684,6 +1697,7 @@ function ArchivedSectionRow({
           agents && "pr-2",
         )}
       >
+        <InboxTreeBranch meta={treeMeta} align="center" />
         {status ? (
           <span aria-hidden className="flex shrink-0">
             <StatusIcon

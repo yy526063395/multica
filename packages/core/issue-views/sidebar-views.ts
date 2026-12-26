@@ -10,8 +10,21 @@ import { issueViewEverywhereOptions } from "./queries";
 import { issueViewPreferenceOptions, useUpdateIssueViewPreference } from "./preferences";
 
 /** The views every workspace has without saving anything. */
-export type BuiltinViewKey = "all_issues" | "my_work" | "working" | "subscribed";
-export const BUILTIN_VIEW_KEYS: readonly BuiltinViewKey[] = ["all_issues", "my_work", "working", "subscribed"];
+export type BuiltinViewKey =
+  | "all_issues"
+  | "my_work"
+  | "working"
+  | "pending_review"
+  | "in_review"
+  | "subscribed";
+export const BUILTIN_VIEW_KEYS: readonly BuiltinViewKey[] = [
+  "all_issues",
+  "my_work",
+  "working",
+  "pending_review",
+  "in_review",
+  "subscribed",
+];
 
 export const builtinViewItemId = (key: BuiltinViewKey) => `builtin:${key}`;
 export const savedViewItemId = (viewId: string) => `view:${viewId}`;
@@ -24,21 +37,35 @@ const LEGACY_UNREAD_ID = "builtin:unread";
  * A saved order in today's built-ins: My issues and My agents become My work,
  * followed by Working and Subscribed, which did not exist then; Unread goes.
  */
-export function migrateSidebarViewOrder(order: readonly string[]): string[] {
-  if (!order.some((id) => LEGACY_MY_WORK_IDS.has(id) || id === LEGACY_UNREAD_ID)) return [...order];
-  const added = [builtinViewItemId("working"), builtinViewItemId("subscribed")].filter((id) => !order.includes(id));
-  const next: string[] = [];
-  for (const id of order) {
-    if (id === LEGACY_UNREAD_ID) continue;
-    if (!LEGACY_MY_WORK_IDS.has(id)) {
-      next.push(id);
-      continue;
+export function migrateSidebarViewOrder(
+  order: readonly string[],
+  hidden: readonly string[] = [],
+): string[] {
+  let next = [...order];
+  if (next.some((id) => LEGACY_MY_WORK_IDS.has(id) || id === LEGACY_UNREAD_ID)) {
+    const added = [builtinViewItemId("working"), builtinViewItemId("subscribed")].filter((id) => !next.includes(id));
+    const migrated: string[] = [];
+    for (const id of next) {
+      if (id === LEGACY_UNREAD_ID) continue;
+      if (!LEGACY_MY_WORK_IDS.has(id)) {
+        migrated.push(id);
+        continue;
+      }
+      const myWork = builtinViewItemId("my_work");
+      if (migrated.includes(myWork)) continue;
+      migrated.push(myWork, ...added);
     }
-    const myWork = builtinViewItemId("my_work");
-    if (next.includes(myWork)) continue;
-    next.push(myWork, ...added);
+    next = [...new Set(migrated)];
   }
-  return [...new Set(next)];
+  const pendingReview = builtinViewItemId("pending_review");
+  const inReview = builtinViewItemId("in_review");
+  if (!next.includes(pendingReview) && !hidden.includes(pendingReview)) {
+    const inReviewIndex = next.indexOf(inReview);
+    if (inReviewIndex !== -1) {
+      next.splice(inReviewIndex, 0, pendingReview);
+    }
+  }
+  return next;
 }
 
 export const SIDEBAR_VIEWS_SCOPE = { scope_type: "sidebar" } as const;
@@ -49,6 +76,7 @@ export type SidebarViewItem =
 
 const EMPTY_VIEWS: IssueView[] = [];
 const EMPTY_PINS: PinnedItem[] = [];
+const EMPTY_HIDDEN: string[] = [];
 
 /**
  * The starred list before the user has arranged it: the default built-ins,
@@ -112,7 +140,12 @@ export function useSidebarViews(wsId: string, userId: string | undefined) {
 
   const preference = preferenceQuery.data;
   const storedOrder = preference && preference.updated_at !== "" ? preference.prefs.order : null;
-  const savedOrder = useMemo(() => (storedOrder ? migrateSidebarViewOrder(storedOrder) : null), [storedOrder]);
+  const storedHidden =
+    preference && preference.updated_at !== "" ? (preference.prefs.hidden ?? EMPTY_HIDDEN) : EMPTY_HIDDEN;
+  const savedOrder = useMemo(
+    () => (storedOrder ? migrateSidebarViewOrder(storedOrder, storedHidden) : null),
+    [storedOrder, storedHidden],
+  );
   const order = useMemo(
     () =>
       savedOrder ??
@@ -134,7 +167,7 @@ export function useSidebarViews(wsId: string, userId: string | undefined) {
     async (next: string[]) => {
       if (ready) await save({ hidden: [], order: next });
     },
-    [ready, save],
+    [ready, save, storedHidden],
   );
 
   return {

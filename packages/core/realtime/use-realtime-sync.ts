@@ -36,6 +36,7 @@ import {
   invalidateAutopilotSchedules,
   parseWorkspaceAutomationSettings,
 } from "../autopilots/automation-settings";
+import { reviewKeys } from "../reviews/queries";
 import { runtimeKeys } from "../runtimes/queries";
 import { labelKeys } from "../labels/queries";
 import { propertyKeys } from "../properties/queries";
@@ -120,6 +121,7 @@ import {
   systemNotificationSuppressedByFocus,
   type SystemNotificationPayload,
 } from "../platform/system-notification";
+import { notifyDynamicIslandFromInbox } from "../platform/dynamic-island";
 import type { Workspace } from "../types/workspace";
 import type { AgentRuntime, AgentTask } from "../types/agent";
 import { useStarPromptStore } from "../star-prompt";
@@ -700,6 +702,10 @@ export async function handleInboxNew(
   // while workspace B is active emitted a notification carrying B's slug and
   // A's issue id, deep-linking to an issue B doesn't have.
   const slug = await resolveInboxSourceSlug(qc, sourceWsId);
+  // Desktop Dynamic Island has its own independent toggle in Settings →
+  // Notifications so users can mute OS banners while keeping Dynamic Island
+  // alerts active (no-op on web).
+  notifyDynamicIslandFromInbox(item, slug ?? "");
   // Respect the SOURCE workspace's system-notification preference. Keying the
   // query on `sourceWsId` is not enough: the request resolves its workspace
   // from the `X-Workspace-Slug` header, which follows the ACTIVE workspace —
@@ -873,6 +879,8 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
       { queryKey: workspaceKeys.agents(wsId) },
       { queryKey: runtimeKeys.all(wsId) },
     ]);
+    qc.invalidateQueries({ queryKey: autopilotKeys.all(wsId) });
+    qc.invalidateQueries({ queryKey: reviewKeys.all(wsId) });
     // Every open tab reconnects, and these two stay mounted for the whole
     // workspace session. A hidden page only marks them; both refetch on window
     // focus once it is shown, and neither refetches on `online` while hidden.
@@ -1410,6 +1418,9 @@ export function useRealtimeSync(
       "workspace:updated",
       "issue:updated", "issue:created", "issue:deleted", "issue_attachments:changed", "issue_labels:changed", "issue_unread:changed", "issue_metadata:changed", "issue_properties:changed", "property:created", "property:updated", "inbox:new",
       "environment:changed", "wakeup:changed",
+      "review:workflow_changed",
+      "review:item_changed",
+      "review:eval_changed",
       "pull_request:linked", "pull_request:updated", "pull_request:unlinked",
       "comment:created", "comment:updated", "comment:deleted",
       "comment:resolved", "comment:unresolved",
@@ -1888,6 +1899,22 @@ export function useRealtimeSync(
       if (typeof issueId === "string" && issueId) refreshWakeups(wsId, issueId);
       else markForCoalescedRefresh(qc, wsId, allWakeupFilters(wsId));
     });
+
+    const unsubReviewEvents = (
+      [
+        "review:workflow_changed",
+        "review:item_changed",
+        "review:eval_changed",
+      ] as const
+    ).map((eventName) =>
+      ws.on(eventName, () => {
+        const wsId = getCurrentWsId();
+        if (!wsId) return;
+        debouncedRefresh(`reviews:${wsId}`, () => {
+          qc.invalidateQueries({ queryKey: reviewKeys.all(wsId) });
+        });
+      }),
+    );
 
     // A PR event names the issues whose PR list it changed: `linked_issue_ids`
     // and/or `issue_id`. Those lists refetch, and so does every cached list
@@ -2801,6 +2828,7 @@ export function useRealtimeSync(
       unsubIssueAttachmentsChanged();
       unsubEnvironmentChanged();
       unsubWakeupChanged();
+      for (const unsub of unsubReviewEvents) unsub();
       for (const unsub of unsubPullRequestEvents) unsub();
       unsubIssueLabelsChanged();
       unsubIssueUnreadChanged();

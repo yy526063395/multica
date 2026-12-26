@@ -1713,3 +1713,30 @@ func TestDescriptionHandoffExplicitMemberOverride(t *testing.T) {
 		t.Fatalf("explicit member overridden: assignee=%s/%s", kind, id)
 	}
 }
+
+func TestAgentInReviewLandsInPendingReviewOnDefaultWorkflow(t *testing.T) {
+	seedTestCatalog(t)
+	resetDefaultWorkflow(t)
+	// Ensure the workspace has a stored Default workflow initially without pending_review.
+	testutil.Call(t, testHandler.ListIssueWorkflows, workflowRequest("GET", "/api/issue-workflows", nil)).Want(http.StatusOK)
+
+	prevReview := testHandler.ReviewService
+	if prevReview == nil {
+		testHandler.ReviewService = &service.ReviewService{Queries: testHandler.Queries}
+		t.Cleanup(func() { testHandler.ReviewService = nil })
+	}
+
+	agentID := seededReadyAgentID(t)
+	issueID := dbfx.Issue(t, "Agent finishes on Default workflow", testutil.Cols{
+		"status": "in_progress", "assignee_type": "agent", "assignee_id": agentID,
+	})
+	taskID := createHandlerTestTaskForAgent(t, agentID)
+
+	req := agentRequest(http.MethodPatch, "/api/issues/"+issueID, map[string]any{"status": "in_review"}, agentID, taskID)
+	testutil.Call(t, testHandler.UpdateIssue, withURLParam(req, "id", issueID)).Want(http.StatusOK)
+
+	gotStatus, _, _ := issueStatusAndAssignee(t, issueID)
+	if gotStatus != service.PendingReviewStatusKey {
+		t.Fatalf("issue status = %q, want %s", gotStatus, service.PendingReviewStatusKey)
+	}
+}

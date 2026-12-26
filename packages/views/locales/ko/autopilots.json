@@ -703,5 +703,46 @@
       "quiet_description": "이 시간대에 예약된 루틴은 종료 시각까지 미뤄집니다. 루틴마다 따로 설정할 수 있습니다.",
       "save_error": "워크스페이스 자동화 설정을 저장할 수 없습니다"
     }
+  },
+  "reviews": {
+    "common": {},
+    "tabs": {},
+    "actions": {},
+    "domain": {},
+    "depth": {},
+    "risk": {},
+    "status": {},
+    "author_type": {},
+    "layer_role": {},
+    "layer_status": {},
+    "layers": {
+      "verification": {},
+      "required_checks": {},
+      "ai_review": {},
+      "security_review": {},
+      "human_approval": {},
+      "rollout_recovery": {}
+    },
+    "risk_reasons": {},
+    "templates": {
+      "code_pr": {},
+      "docs_content": {},
+      "release_config": {},
+      "design_ui": {}
+    },
+    "queue": {
+      "filter": {}
+    },
+    "findings": {
+      "severity": {},
+      "resolution": {}
+    },
+    "submit_dialog": {},
+    "rollback_dialog": {},
+    "create_dialog": {},
+    "delete_dialog": {},
+    "designer": {},
+    "guardrails": {},
+    "evals": {}
   }
 }

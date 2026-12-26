@@ -718,5 +718,46 @@
       "quiet_description": "Запуски по расписанию ждут окончания тихих часов. Для каждой задачи можно задать свои.",
       "save_error": "Не удалось сохранить настройки автоматизации"
     }
+  },
+  "reviews": {
+    "common": {},
+    "tabs": {},
+    "actions": {},
+    "domain": {},
+    "depth": {},
+    "risk": {},
+    "status": {},
+    "author_type": {},
+    "layer_role": {},
+    "layer_status": {},
+    "layers": {
+      "verification": {},
+      "required_checks": {},
+      "ai_review": {},
+      "security_review": {},
+      "human_approval": {},
+      "rollout_recovery": {}
+    },
+    "risk_reasons": {},
+    "templates": {
+      "code_pr": {},
+      "docs_content": {},
+      "release_config": {},
+      "design_ui": {}
+    },
+    "queue": {
+      "filter": {}
+    },
+    "findings": {
+      "severity": {},
+      "resolution": {}
+    },
+    "submit_dialog": {},
+    "rollback_dialog": {},
+    "create_dialog": {},
+    "delete_dialog": {},
+    "designer": {},
+    "guardrails": {},
+    "evals": {}
   }
 }

@@ -36,7 +36,7 @@ export function otherWindowWorkspaces(): Set<string> {
 
 /** The workspace main asked this window to open, if it was opened for one. */
 export function launchWorkspaceSlug(): string | null {
-  const context = window.desktopAPI.windowContext;
+  const context = window.desktopAPI?.windowContext;
   return context?.kind === "main" ? (context.workspaceSlug ?? null) : null;
 }
 

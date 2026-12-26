@@ -1,0 +1,18 @@
+/*
+ * Functional-layer translucency for the sticky Reviews toolbar only
+ * (Apple HIG: materials.md > Liquid Glass — functional layer above content,
+ * never behind body text or content cards).
+ */
+.reviews-functional-bar {
+  background-color: color-mix(in oklch, var(--page-canvas) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .reviews-functional-bar {
+    background-color: var(--page-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

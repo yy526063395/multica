@@ -21,6 +21,10 @@ import { DesktopAccountSwitchDialog } from "./components/account-switch-dialog";
 import { NativeContextMenu } from "./components/native-context-menu";
 import { isEntityWindowContext } from "../../shared/entity-window";
 import { EntityWindow } from "./components/entity-window";
+import {
+  DynamicIslandPreviewWorkbench,
+  DynamicIslandWindow,
+} from "./components/dynamic-island";
 import { DesktopDevToolbar } from "./components/desktop-dev-toolbar";
 import {
   DESKTOP_EMERGENCY_COPY,
@@ -33,7 +37,10 @@ import { useTabSelectionShortcut } from "./hooks/use-tab-selection-shortcut";
 import { useWindowControlsRootMarker } from "./hooks/use-window-chrome";
 import { useDaemonIPCBridge } from "./platform/daemon-ipc-bridge";
 import { syncDaemonOnLogin } from "./platform/daemon-login-sync";
-import { createDesktopLocaleAdapter } from "./platform/i18n-adapter";
+import {
+  createDesktopLocaleAdapter,
+  DESKTOP_LOCALE_STORAGE_KEY,
+} from "./platform/i18n-adapter";
 import { captureEvent } from "@multica/core/analytics";
 import { AppearanceSync } from "@multica/views/common/appearance-sync";
 import { MotionProvider } from "@multica/views/common/motion-provider";
@@ -517,7 +524,100 @@ function DesktopThemeSync() {
   return null;
 }
 
+function isDynamicIslandPreviewMode(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  return (
+    new URLSearchParams(window.location.search).get("dynamicIslandPreview") ===
+    "1"
+  );
+}
+
+function DynamicIslandRoot({ preview }: { preview: boolean }) {
+  const initialSystemLocale =
+    window.desktopAPI?.systemLocale ??
+    (typeof navigator !== "undefined" ? navigator.language : "en");
+  const [systemLocale, setSystemLocale] = useState(initialSystemLocale);
+  const localeAdapter = useMemo(
+    () => createDesktopLocaleAdapter(systemLocale),
+    [systemLocale],
+  );
+  const [locale, setLocale] = useState<SupportedLocale>(() =>
+    pickLocale(localeAdapter),
+  );
+  const resources = useMemo(
+    () => ({ [locale]: RESOURCES[locale] }),
+    [locale],
+  );
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = HTML_LANG[locale];
+  }, [locale]);
+
+  useEffect(() => {
+    const unsubAppLocale = window.desktopAPI?.onAppLocaleChanged?.(
+      (nextLocale) => {
+        if (typeof nextLocale === "string" && nextLocale.trim()) {
+          setLocale(matchLocale([nextLocale]));
+        }
+      },
+    );
+    const unsubSystemLocale = window.desktopAPI?.onSystemLocaleChanged?.(
+      (nextSystemLocale) => {
+        setSystemLocale(nextSystemLocale);
+        const adapter = createDesktopLocaleAdapter(nextSystemLocale);
+        if (!adapter.getUserChoice()) {
+          setLocale(pickLocale(adapter));
+        }
+      },
+    );
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === APPEARANCE_STORAGE_KEY) {
+        void useAppearanceStore.persist.rehydrate();
+      }
+      if (event.key === DESKTOP_LOCALE_STORAGE_KEY) {
+        setLocale(pickLocale(createDesktopLocaleAdapter(systemLocale)));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      unsubAppLocale?.();
+      unsubSystemLocale?.();
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [systemLocale]);
+
+  if (preview) {
+    return (
+      <MotionProvider>
+        <ThemeProvider>
+          <I18nProvider locale={locale} resources={resources}>
+            <DynamicIslandPreviewWorkbench />
+          </I18nProvider>
+        </ThemeProvider>
+      </MotionProvider>
+    );
+  }
+
+  return (
+    <MotionProvider>
+      <I18nProvider locale={locale} resources={resources}>
+        <DynamicIslandWindow />
+      </I18nProvider>
+    </MotionProvider>
+  );
+}
+
 export default function App() {
+  if (isDynamicIslandPreviewMode()) {
+    return <DynamicIslandRoot preview />;
+  }
+  if (window.desktopAPI?.windowContext?.kind === "island") {
+    return <DynamicIslandRoot preview={false} />;
+  }
+  return <DesktopApp />;
+}
+
+function DesktopApp() {
   const { version, os } = window.desktopAPI.appInfo;
   const systemLocale = window.desktopAPI.systemLocale;
   const runtimeConfigResult = window.desktopAPI.runtimeConfig;

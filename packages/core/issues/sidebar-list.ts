@@ -251,6 +251,8 @@ export function viewSidebarRequest(
 const BUILTIN_FILTERS: Record<Exclude<BuiltinViewKey, "working">, IssueTableQuerySpec["filters"]> = {
   all_issues: {},
   my_work: { relations: ASSIGNEE_RELATIONS.me_and_my_agents },
+  pending_review: { statuses: ["pending_review"] },
+  in_review: { statuses: ["in_review"] },
   subscribed: { relations: ["subscribed"] },
 };
 
@@ -291,7 +293,9 @@ export function builtinSidebarRequest(
       scope: { kind: "workspace" },
       filters: {
         ...BUILTIN_FILTERS[builtin],
-        ...(shown.length < statuses.length ? { statuses: shown } : {}),
+        ...(builtin !== "in_review" && builtin !== "pending_review" && shown.length < statuses.length
+          ? { statuses: shown }
+          : {}),
         include_sub_issues: settings.showSubIssues,
       },
       sort: { field: settings.sortBy, direction: settings.sortDirection },

@@ -293,4 +293,9 @@ const (
 	EventWeixinInstallationRevoked   = "weixin_installation:revoked"
 	EventTelegramInstallationCreated = "telegram_installation:created"
 	EventTelegramInstallationRevoked = "telegram_installation:revoked"
+
+	// Review workflow events (workspace-wide realtime sync across tabs/members).
+	EventReviewWorkflowChanged = "review:workflow_changed"
+	EventReviewItemChanged     = "review:item_changed"
+	EventReviewEvalChanged     = "review:eval_changed"
 )

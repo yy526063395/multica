@@ -5,6 +5,7 @@ export {
   parseIssueWindowRequest,
   readDesktopWindowContext,
   type DesktopWindowContext,
+  type IslandWindowContext,
   type IssueWindowContext,
   type IssueWindowRequest,
   type MainWindowContext,

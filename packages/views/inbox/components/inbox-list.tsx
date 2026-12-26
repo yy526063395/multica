@@ -5,6 +5,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -13,6 +14,7 @@ import {
 } from "react";
 import { AnimatePresence } from "motion/react";
 import { Virtuoso, type ListRange, type VirtuosoHandle } from "react-virtuoso";
+import { getInboxTreeMeta } from "@multica/core/inbox/tree";
 import type { InboxItem } from "@multica/core/types";
 import type { InboxView } from "./inbox-view";
 import { InboxListItem } from "./inbox-list-item";
@@ -289,6 +291,7 @@ export function InboxList({
     )}
   </>, [isArchivedView, onLoadMore, loadingMore, loadMoreError, t]);
 
+  const treeMeta = useMemo(() => getInboxTreeMeta(items), [items]);
   const sectionHeader = section && (
     <div key="section-header" ref={setHeading}>{section.header}</div>
   );
@@ -324,6 +327,7 @@ export function InboxList({
                     isSelected={rowKey === selectedKey}
                     kept={keptRow?.itemId === item.id ? keptRow.label : null}
                     settled={keptRow?.itemId === item.id && keptRow.settled}
+                    treeMeta={treeMeta[index]}
                     onClick={() => selectItem(item)}
                     onAction={() => onAction(item.id)}
                   />
@@ -350,7 +354,6 @@ export function InboxList({
       </div>
     );
   }
-
   if (items.length === 0) {
     if (emptyContent) {
       return (
@@ -389,6 +392,7 @@ export function InboxList({
           isSelected={rowKey === selectedKey}
           kept={keptRow?.itemId === item.id ? keptRow.label : null}
           settled={keptRow?.itemId === item.id && keptRow.settled}
+          treeMeta={treeMeta[index]}
           onClick={() => selectItem(item)}
           onAction={() => onAction(item.id)}
         />

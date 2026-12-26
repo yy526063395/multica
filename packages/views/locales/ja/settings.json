@@ -1888,6 +1888,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "デスクトップ Dynamic Island",
+      "description": "対応が必要なときや要件が完了したときに、画面上部中央にフローティング通知を表示します。",
+      "region_label": "デスクトップ Dynamic Island",
+      "preview_attention": "介入通知をプレビュー",
+      "preview_completed": "完了通知をプレビュー",
+      "save_failed": "Dynamic Island の設定を保存できませんでした。",
+      "kind": {
+        "needs_attention": "対応が必要",
+        "completed": "完了"
+      },
+      "reasons": {
+        "question": "回答待ち",
+        "blocked": "ブロック中・対応待ち",
+        "task_failed": "実行失敗・確認が必要",
+        "review_requested": "レビュー依頼",
+        "pending_review": "レビュー待ち",
+        "app_action": "承認待ち",
+        "mentioned": "メンションされました",
+        "assigned": "担当に割り当てられました",
+        "action_required": "対応が必要です",
+        "issue_done": "要件が完了しました",
+        "ready_for_review": "納品済み・確認待ち",
+        "task_completed": "タスク完了",
+        "children_done": "サブイシューがすべて完了",
+        "blockers_done": "ブロッカーが解消されました",
+        "quick_create_done": "イシューを作成しました"
+      },
+      "actions": {
+        "open_attention": "今すぐ対応",
+        "open_completed": "結果を見る",
+        "collapse": "折りたたむ",
+        "expand": "詳細を展開",
+        "dismiss": "通知を閉じる",
+        "dismiss_all": "すべて消去",
+        "previous": "前の通知",
+        "next": "次の通知"
+      }
     }
   },
   "members": {

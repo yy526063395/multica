@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { Bell, Bot, CircleUser, ListTodo } from "@multica/ui/icons";
+import { Bell, Bot, CircleUser, Clock3, ListTodo, ShieldCheck } from "@multica/ui/icons";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { issueViewContainerKey, useActiveIssueViewStore } from "@multica/core/issue-views/active-view-store";
@@ -16,6 +16,8 @@ export const BUILTIN_VIEW_ICON: Record<BuiltinViewKey, React.ReactNode> = {
   all_issues: <ListTodo className="size-4 shrink-0" />,
   my_work: <CircleUser className="size-4 shrink-0" />,
   working: <Bot className="size-4 shrink-0" />,
+  pending_review: <Clock3 className="size-4 shrink-0" />,
+  in_review: <ShieldCheck className="size-4 shrink-0" />,
   subscribed: <Bell className="size-4 shrink-0" />,
 };
 

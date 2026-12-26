@@ -7,13 +7,22 @@ import { baselineFromQuery, type IssueViewBaseline } from "./baseline";
  * `?view=` id as a saved view, and these definitions stand in for the saved
  * ones.
  */
-export type FilteredBuiltinViewKey = "my_work" | "working" | "subscribed";
+export type FilteredBuiltinViewKey =
+  | "my_work"
+  | "working"
+  | "pending_review"
+  | "in_review"
+  | "subscribed";
 
 const QUERIES: Record<FilteredBuiltinViewKey, Record<string, unknown>> = {
   // Assigned to the viewer or to an agent they own.
   my_work: { relationFilters: ["assigned", "my_agents"] },
   // An agent is running on it.
   working: { agentRunningFilter: true },
+  // Delivered work waiting for someone to click Review.
+  pending_review: { statusFilters: ["pending_review"] },
+  // Issues currently undergoing automated/human review.
+  in_review: { statusFilters: ["in_review"] },
   subscribed: { relationFilters: ["subscribed"] },
 };
 
@@ -45,6 +54,8 @@ function builtinView(key: FilteredBuiltinViewKey): IssueView {
 export const FILTERED_BUILTIN_VIEWS: Record<FilteredBuiltinViewKey, IssueView> = {
   my_work: builtinView("my_work"),
   working: builtinView("working"),
+  pending_review: builtinView("pending_review"),
+  in_review: builtinView("in_review"),
   subscribed: builtinView("subscribed"),
 };
 
@@ -55,11 +66,19 @@ export const FILTERED_BUILTIN_VIEWS: Record<FilteredBuiltinViewKey, IssueView> =
 const BASELINES: Record<FilteredBuiltinViewKey, IssueViewBaseline> = {
   my_work: baselineFromQuery(QUERIES.my_work),
   working: baselineFromQuery(QUERIES.working),
+  pending_review: baselineFromQuery(QUERIES.pending_review),
+  in_review: baselineFromQuery(QUERIES.in_review),
   subscribed: baselineFromQuery(QUERIES.subscribed),
 };
 
 export function isFilteredBuiltinViewKey(id: string | null | undefined): id is FilteredBuiltinViewKey {
-  return id === "my_work" || id === "working" || id === "subscribed";
+  return (
+    id === "my_work" ||
+    id === "working" ||
+    id === "pending_review" ||
+    id === "in_review" ||
+    id === "subscribed"
+  );
 }
 
 /** The built-in a workspace view id names, or `null` for a saved view. */

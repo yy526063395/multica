@@ -8,6 +8,7 @@ import {
 import type { InboxItem, InboxItemType, IssuePriority, IssueStatus } from "../types";
 import { groupInboxRows, inboxRowShowing, sortInboxNewestFirst, withCommentAnchor } from "./group";
 import { isInboxItemSnoozed } from "./snooze";
+import { orderInboxItemsAsTree } from "./tree";
 
 /**
  * Notification kinds, grouped the way a reader thinks about them. Mirrored by
@@ -591,12 +592,14 @@ export function filterInboxItems(
       (pinnedAgentKey != null && key === pinnedAgentKey);
     if (matchesUnread && matchesAgent) groupOf.set(row, group);
   }
-  return sortInboxNewestFirst([...groupOf.keys()]).map((row) => {
-    const group = groupOf.get(row)!;
-    return present
-      ? inboxRowShowing(row, present(group.filter((item) => passes(tests.notification, item))))
-      : withCommentAnchor(row, group);
-  });
+  return orderInboxItemsAsTree(
+    sortInboxNewestFirst([...groupOf.keys()]).map((row) => {
+      const group = groupOf.get(row)!;
+      return present
+        ? inboxRowShowing(row, present(group.filter((item) => passes(tests.notification, item))))
+        : withCommentAnchor(row, group);
+    }),
+  );
 }
 
 export interface InboxFacetCounts {
