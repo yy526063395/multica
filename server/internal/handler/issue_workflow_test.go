@@ -1407,6 +1407,9 @@ func TestSameAgentNextStepQueuesARun(t *testing.T) {
 	dbfx.Exec(t, `UPDATE agent_task_queue SET status = 'running', started_at = now() WHERE id = $1`, taskID)
 
 	agentUpdateIssue(t, issueID, agentID, taskID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
+	// Agent in_review lands on pending_review unless already in a review round;
+	// member moves it into in_review to trigger the in_review handoff.
+	updateIssueForTest(t, issueID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
 	var queued int
 	dbfx.QueryRow(t, `SELECT count(*) FROM agent_task_queue
 		WHERE issue_id = $1 AND agent_id = $2 AND status = 'queued'`, issueID, agentID).Scan(&queued)
