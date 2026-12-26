@@ -528,4 +528,32 @@ describe("desktop daemon lifecycle", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(context.exec.mock.calls.filter(([, args]) => args[1] === "stop" || args[1] === "start")).toHaveLength(0);
   });
+
+  it("excludes transient overlay windows from quit restore and delegates hide/abort hooks", async () => {
+    const mainWin = addWindow(true);
+    const islandWin = addWindow(true);
+    const onQuitHide = vi.fn();
+    const onQuitAbort = vi.fn();
+    context.dialog.mockResolvedValueOnce({ response: 1 }).mockResolvedValueOnce({ response: 0 });
+    const { setupDaemonManager } = await import("./daemon-manager");
+    setupDaemonManager(() => null, () => [], {
+      isTransientOverlayWindow: (win) => (win as unknown) === islandWin,
+      onQuitHide,
+      onQuitAbort,
+    });
+    await context.handlers.get("daemon:set-target-api-url")!({}, "https://example.test");
+    await context.handlers.get("daemon:is-cli-installed")!({});
+
+    requestQuit();
+    await vi.waitFor(() => expect(context.finishStop).toBeTypeOf("function"));
+    expect(mainWin.hide).toHaveBeenCalledTimes(1);
+    expect(islandWin.hide).not.toHaveBeenCalled();
+    expect(onQuitHide).toHaveBeenCalledTimes(1);
+
+    context.finishStop!(new Error("stop failed"));
+    await vi.waitFor(() => expect(onQuitAbort).toHaveBeenCalledTimes(1));
+    expect(mainWin.show).toHaveBeenCalledTimes(1);
+    // Must never call focus-stealing show() on the Dynamic Island overlay
+    expect(islandWin.show).not.toHaveBeenCalled();
+  });
 });

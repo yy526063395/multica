@@ -147,6 +147,10 @@ func (d *Daemon) runTaskWakeupConnection(ctx context.Context, runtimeIDs []strin
 	defer d.clearWSHeartbeatAcks()
 
 	d.logger.Info("task wakeup websocket connected", "runtimes", len(runtimeIDs))
+	// Drop any pooled HTTP keep-alive connections opened while the server was
+	// restarting (for example, a Windows IPv4 loopback fallback onto another
+	// local listener sharing the port) before the post-reconnect claim runs.
+	d.client.CloseIdleConnections()
 	d.signalTaskWakeup(taskWakeups, "")
 	// A healthy reconnect is the strongest signal that a terminal callback
 	// stranded during an outage may now succeed. The buffered wakeup also

@@ -1904,6 +1904,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "Desktop Dynamic Island",
+      "description": "Show a floating top-center reminder when an issue needs your input or finishes.",
+      "region_label": "Desktop Dynamic Island",
+      "preview_attention": "Preview intervention",
+      "preview_completed": "Preview completion",
+      "save_failed": "Could not save Dynamic Island setting.",
+      "kind": {
+        "needs_attention": "Needs attention",
+        "completed": "Completed"
+      },
+      "reasons": {
+        "question": "Waiting for your answer",
+        "blocked": "Blocked and waiting on you",
+        "task_failed": "Run failed and needs review",
+        "review_requested": "Review requested",
+        "pending_review": "Ready for review",
+        "app_action": "Waiting for approval",
+        "mentioned": "Mentioned you",
+        "assigned": "Assigned to you",
+        "action_required": "Action required",
+        "issue_done": "Issue completed",
+        "ready_for_review": "Delivered for acceptance",
+        "task_completed": "Task completed",
+        "children_done": "Sub-issues completed",
+        "blockers_done": "Blockers resolved",
+        "quick_create_done": "Issue created"
+      },
+      "actions": {
+        "open_attention": "Respond now",
+        "open_completed": "View result",
+        "collapse": "Collapse",
+        "expand": "Expand details",
+        "dismiss": "Dismiss reminder",
+        "dismiss_all": "Clear all",
+        "previous": "Previous reminder",
+        "next": "Next reminder"
+      }
     }
   },
   "members": {

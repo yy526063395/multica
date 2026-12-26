@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_review_item_workspace_workflow;

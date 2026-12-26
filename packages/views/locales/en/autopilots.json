@@ -14,8 +14,7 @@
       "created": "Created"
     },
     "no_matches": "No autopilots match",
-    "retry": "Retry",
-    "next_run_after": "After {{date}}"
+    "retry": "Retry"
   },
   "status": {
     "active": "Active",
@@ -432,7 +431,6 @@
     "no_upcoming_runs": "This expression has no upcoming runs.",
     "describe": {
       "days_every": "Every day",
-      "days_at": "{{days}} at {{time}}",
       "days_monthly": "Day {{day}} of the month",
       "days_long": {
         "sun": "Sun",
@@ -598,10 +596,10 @@
       }
     },
     "defaults": {
-      "title": "Wake the parent's assignee",
+      "title": "When sub-issues finish",
       "description": "Wakes the parent's assignee when a stage finishes and a later stage is waiting, and once more when every sub-issue is closed. A member assignee gets an inbox notification instead.",
-      "description_delivered": "Wakes the parent's assignee once nobody is working on a sub-issue any more, including ones that got blocked or failed. Reworked sub-issues wake it again. A member assignee gets an inbox notification instead.",
       "badge": "Workspace default",
+      "enabled": "On by default",
       "instruction": "Default instruction",
       "instruction_hint": "Sent to the woken agent. Leave empty to use the built-in instruction below.",
       "instruction_placeholder": "Leave empty to use the built-in instruction",
@@ -625,88 +623,379 @@
     "description": "Set a schedule or a webhook. Each time it fires, Multica creates an issue for an agent, or runs the agent directly. Pick a template and adjust it.",
     "templates": "Start from a template"
   },
-  "automation": {
+  "reviews": {
+    "title": "Reviews",
+    "default_reviewer": "Team Reviewer",
+    "trusted_author": "Trusted",
+    "behind_feature_flag": "Behind flag",
+    "duration_seconds": "{{seconds}}s",
+    "common": {
+      "cancel": "Cancel"
+    },
     "tabs": {
-      "routines": "Routines",
-      "followups": "Follow-ups"
+      "aria": "Review workspace sections",
+      "queue": "Queue",
+      "workflow": "Workflow",
+      "guardrails": "Guardrails & Evals"
     },
-    "carriers": {
-      "agent_chat": "Agent chat",
-      "project_chat": "Project chat",
-      "project_chat_named": "{{project}} project chat",
-      "issue": "Issue follow-up"
+    "actions": {
+      "submit_review": "Submit for Review",
+      "new_workflow": "New Workflow",
+      "run_eval": "Run Eval Suite"
     },
-    "quiet": {
-      "column": "Quiet hours",
-      "header_badge": "Quiet {{window}}",
-      "inherited_short": "Default {{window}}",
-      "always_on": "Always on",
-      "use_default": "Use default",
-      "customize": "Customize"
+    "domain": {
+      "code": "Code & PR",
+      "docs": "Docs",
+      "release": "Release & Config",
+      "design": "Design & UI",
+      "custom": "Custom"
     },
-    "routines": {
-      "new_routine": "New routine",
-      "active": "Active",
-      "webhook": "On webhook event",
-      "api": "On API call",
-      "no_trigger": "No trigger set",
-      "on_event": "On event",
-      "last_failed": "Last run failed",
-      "deferred": "quiet hours move it to {{time}}",
-      "deferred_override": "own quiet hours move it to {{time}}",
-      "checkin_started": "Check-in started",
-      "checkin_owner_only": "Only the owner of the project chat can manage its check-in",
-      "checkin_needs_lead": "Give the project an agent lead first",
-      "read_only": "You can’t edit this routine",
-      "load_error": "Could not load routines",
-      "loading": "Loading routines...",
-      "no_matches": "No matching routines"
+    "depth": {
+      "quick": "Quick",
+      "standard": "Standard",
+      "deep": "Deep"
     },
-    "followups": {
-      "scopes": {
-        "active": "Waiting",
-        "paused": "Paused automatically",
-        "disabled": "Turned off",
-        "ended": "Ended",
-        "all": "All follow-ups"
+    "risk": {
+      "low": "Low Risk",
+      "medium": "Medium Risk",
+      "high": "High Risk"
+    },
+    "status": {
+      "in_review": "In Review",
+      "needs_human": "Needs Human",
+      "blocked": "Blocked",
+      "ready": "Ready to Ship",
+      "shipped": "Shipped",
+      "reverted": "Reverted"
+    },
+    "author_type": {
+      "agent": "AI Agent",
+      "human": "Human"
+    },
+    "layer_role": {
+      "automated": "Automated",
+      "human_scaled": "Human by Risk",
+      "recovery": "Recovery"
+    },
+    "layer_status": {
+      "passed": "Passed",
+      "failed": "Blocked",
+      "running": "Running",
+      "waiting_human": "Awaiting Human",
+      "skipped": "Pending"
+    },
+    "layers": {
+      "verification": {
+        "name": "Pre-submit Verification",
+        "summary": "Author runs tests, build, and fresh-context self-review before asking anyone else."
       },
-      "expected": "Expected",
-      "on_condition": "When condition is met",
-      "cancel": "Cancel follow-up",
-      "cancelled": "Follow-up cancelled",
-      "cancel_failed": "Could not cancel this follow-up",
-      "undo_failed": "Could not restore this follow-up",
-      "load_error": "Could not load follow-ups",
-      "load_partial": "Some follow-ups could not be loaded.",
-      "loading": "Loading follow-ups...",
-      "load_more": "Load more",
-      "no_matches": "No matching follow-ups",
-      "empty_title": "Nothing waiting",
-      "empty_hint": "Ask an agent in chat to tell you when something finishes, or to check back at a set time.",
-      "read_only": "Only its creator or a workspace admin can manage this follow-up",
-      "auto_paused_one": "{{count}} follow-up was paused automatically: {{issue}}, {{reason}}",
-      "auto_paused_other": "{{count}} follow-ups were paused automatically. Latest: {{issue}}, {{reason}}"
+      "required_checks": {
+        "name": "Required Checks",
+        "summary": "Deterministic lint, types, tests, and policy checks that block when red."
+      },
+      "ai_review": {
+        "name": "Parallel AI Review",
+        "summary": "Multiple agents hunt for issues in parallel; verifiers vote before posting."
+      },
+      "security_review": {
+        "name": "Security & Policy",
+        "summary": "Independent blocking pass for permissions, secrets, and compliance risks."
+      },
+      "human_approval": {
+        "name": "Risk-Scaled Approval",
+        "summary": "Classifier sets 0, 1, or 2 human approvals from the change itself."
+      },
+      "rollout_recovery": {
+        "name": "Rollout & Recovery",
+        "summary": "Merge queue, internal dogfooding, gradual release, and one-step rollback."
+      }
     },
-    "rules": {
-      "title": "Default rules",
-      "child_done_on": "Parent issue’s assignee is woken when sub-issues finish",
-      "child_done_delivered": "Parent issue’s assignee is woken when sub-issues are delivered",
-      "child_done_off": "Parent issue’s assignee is not woken when sub-issues finish",
-      "adjust": "Adjust default rules",
-      "view": "View default rules",
-      "loading": "Loading default rules..."
+    "risk_reasons": {
+      "sensitive_path": "Sensitive path matched",
+      "untrusted_author": "Untrusted author requires human sign-off",
+      "second_classifier_escalation": "Escalated by second classifier",
+      "behind_feature_flag": "Guarded behind a feature flag",
+      "additive_low_risk": "Small additive change",
+      "standard_change": "Standard product change",
+      "high_blast_radius": "Wide change footprint"
     },
-    "popover": {
-      "title": "Follow-ups and routines",
-      "all_automation": "All automation",
-      "next_run": "next {{time}}",
-      "followups_empty": "No follow-ups in this chat.",
-      "routines_empty": "This agent has no routines yet."
+    "templates": {
+      "code_pr": {
+        "title": "Code & PR Layered Review",
+        "summary": "Six-layer continuous review with verifier voting, risk tiers, and fast rollback."
+      },
+      "docs_content": {
+        "title": "Docs & Knowledge Accuracy",
+        "summary": "Fast-path fact, link, and locale parity checks where failure means misleading docs."
+      },
+      "release_config": {
+        "title": "Release & Config Gate",
+        "summary": "Deep blast-radius review with two-human production sign-off and canary rollback."
+      },
+      "design_ui": {
+        "title": "UI & Design Spec Review",
+        "summary": "Accessibility contrast, semantic tokens, and targeted human design review."
+      }
     },
-    "silence": {
-      "quiet_title": "Default quiet hours",
-      "quiet_description": "Scheduled routines wait until these hours end. A routine can set its own.",
-      "save_error": "Could not save workspace automation settings"
-    }
+    "queue": {
+      "list_aria": "Review queue items",
+      "search_placeholder": "Filter items or paths...",
+      "filter": {
+        "all": "All",
+        "needs_human": "Needs Human",
+        "blocked": "Blocked",
+        "ready": "Ready",
+        "landed": "Landed"
+      },
+      "empty_title": "No review items match",
+      "empty_description": "Submit a change to run it through every configured layer.",
+      "round_short": "R{{round}}/{{max}}",
+      "open_findings_short": "{{count}} open",
+      "select_prompt": "Select a review item to inspect its layers and findings.",
+      "back_to_list": "Back to Queue",
+      "accountable_owner": "Owner: {{owner}}",
+      "revision_and_round": "Rev {{revision}} · Round {{round}}/{{max}}",
+      "diff_only_active": "Diff-only re-review",
+      "round_cap_title": "Round cap ({{max}}) reached",
+      "round_cap_description": "Automated review rounds have not converged. Pause agent iteration and have a person reconsider the approach.",
+      "layers_section_title": "Six-Layer Defense Pipeline",
+      "layers_section_subtitle": "Each layer catches a different failure class",
+      "approval_section_title": "Risk Tier & Human Approval Gate",
+      "approval_section_desc": "The change sets the tier; human attention goes where blast radius is highest.",
+      "risk_decision_title": "Classifier Decision",
+      "human_approvals_title": "Human Approvals",
+      "bot_never_replaces_hint": "AI review can clear low-risk checks, never fill a required human slot.",
+      "approvals_progress": "{{current}} / {{required}} approved",
+      "rev_tag": "rev {{revision}}",
+      "approval_dismissed": "Dismissed on new rev",
+      "approver_placeholder": "Reviewer name...",
+      "action_human_approve": "Approve Revision",
+      "action_next_round": "Next Review Round",
+      "action_push_revision": "Push New Revision",
+      "action_ship": "Ship Change",
+      "shipped_ownership_note": "Landed and owned by {{owner}}. One-step rollback stays armed.",
+      "action_rollback": "Trigger Rollback",
+      "changed_paths_title": "Changed Scope",
+      "toast_approved": "Recorded human approval from {{reviewer}}",
+      "toast_next_round": "Ran review round {{round}}",
+      "toast_new_revision": "Pushed revision {{revision}}; prior approvals re-evaluated",
+      "toast_shipped": "Change entered staged rollout",
+      "toast_rolled_back": "Change rolled back immediately",
+      "execution_section_title": "Live Agent Execution & Linked Issues",
+      "execution_section_desc": "Real issues queued for the protected AI reviewer and browser test agents.",
+      "issue_ai_review": "Code Review Issue",
+      "issue_browser_test": "Browser Test Issue",
+      "issue_rollback": "Rollback Issue",
+      "open_issue": "Open issue",
+      "open_pr": "Open PR"
+    },
+    "findings": {
+      "section_title": "Verified Findings",
+      "section_desc": "Only findings backed by {{quorum}}/{{total}} verifier consensus are posted. Every open finding must be answered.",
+      "count_summary": "{{open}} open / {{total}} total",
+      "empty": "No findings reported. All enabled automated passes came back clean.",
+      "verifier_votes": "{{for}}/{{total}} verified",
+      "toast_updated": "Finding status updated",
+      "action_mark_fixed": "Mark Fixed",
+      "action_resolve": "Resolve",
+      "action_intentional": "Intentional",
+      "action_false_positive": "False Positive",
+      "action_reopen": "Reopen",
+      "severity": {
+        "important": "Important",
+        "nit": "Nit",
+        "pre_existing": "Pre-existing"
+      },
+      "resolution": {
+        "open": "Open",
+        "fixed": "Fixed",
+        "resolved_with_reason": "Resolved",
+        "false_positive": "False Positive",
+        "intentional": "Intentional",
+        "ignored": "Ignored"
+      }
+    },
+    "submit_dialog": {
+      "title": "Submit Item for Review",
+      "description": "Run a new change through \"{{workflow}}\" to classify risk and execute automated layers.",
+      "field_title": "Title",
+      "title_placeholder": "e.g. Harden OAuth refresh token rotation",
+      "field_summary": "Testing, Risk & Revert Summary",
+      "summary_placeholder": "How it was verified and how to revert in one step...",
+      "default_summary": "Verified locally with tests and one-step rollback plan.",
+      "field_author_type": "Author Type",
+      "field_author_name": "Author Name",
+      "author_placeholder": "e.g. Builder Agent",
+      "field_owner": "Accountable Human Owner",
+      "owner_placeholder": "e.g. Lin Wei",
+      "field_paths": "Changed Paths or Scope (one per line)",
+      "paths_placeholder": "auth/session_refresh.go\nserver/internal/handler/auth.go",
+      "trusted_author": "Trusted author list",
+      "trusted_author_hint": "Only trusted authors qualify for lighter 0-human approval paths.",
+      "behind_flag": "Guarded behind feature flag",
+      "behind_flag_hint": "Additive flag-gated changes can qualify for Low Risk.",
+      "submit_button": "Run Review Layers",
+      "toast_submitted": "Review item submitted and evaluated",
+      "field_pr_url": "PR or preview URL (optional)",
+      "pr_url_placeholder": "https://github.com/org/repo/pull/123",
+      "dispatch_agents": "Dispatch built-in review & test agents now",
+      "dispatch_agents_hint": "Creates live issues and queues parallel runs for the code reviewer and browser tester."
+    },
+    "rollback_dialog": {
+      "title": "Trigger One-Step Rollback?",
+      "description": "This marks the shipped change as reverted, disables its rollout, and records an incident against the workflow guardrail.",
+      "add_to_eval": "Promote to Eval Set",
+      "add_to_eval_hint": "Turn this revert into a permanent regression case so the reviewer catches it next time.",
+      "confirm": "Confirm Rollback"
+    },
+    "create_dialog": {
+      "title": "New Review Workflow",
+      "description": "Start from a domain blueprint and tailor layers, risk tiers, and convergence rules.",
+      "field_name": "Workflow Name",
+      "field_domain": "Domain",
+      "create_button": "Create Workflow"
+    },
+    "delete_dialog": {
+      "title": "Delete Review Workflow?",
+      "description": "This permanently removes \"{{name}}\" along with its queue items and eval cases.",
+      "confirm": "Delete Workflow"
+    },
+    "designer": {
+      "toast_created": "Created workflow \"{{name}}\"",
+      "toast_saved": "Workflow configuration updated",
+      "toast_duplicated": "Duplicated as \"{{name}}\"",
+      "toast_deleted": "Workflow deleted",
+      "action_pause": "Pause",
+      "action_resume": "Activate",
+      "action_duplicate": "Duplicate",
+      "action_delete": "Delete",
+      "decrease": "Decrease value",
+      "increase": "Increase value",
+      "layers_title": "Six-Layer Defense Pipeline",
+      "layers_desc": "Toggle each defense layer. Blocking layers halt progression until resolved.",
+      "ai_review_title": "Parallel AI Review & Verifier Voting",
+      "ai_review_desc": "Match review effort to risk and filter out noisy comments before humans see them.",
+      "depth_label": "Review Depth",
+      "depth_desc": "Use Quick for routine changes and Deep where one missed defect is expensive.",
+      "parallel_agents_label": "Parallel Reviewer Agents",
+      "parallel_agents_desc": "Independent agents hunting for distinct defect classes at once.",
+      "verifier_quorum_label": "Verifier Consensus Quorum",
+      "verifier_quorum_desc": "A finding posts only when at least {{quorum}} of {{total}} verifiers confirm it.",
+      "drop_nits_label": "Drop Pure Style Nits",
+      "drop_nits_desc": "Prevent agent authors from churning extra rounds over formatting or minor diagnostics.",
+      "require_evidence_label": "Require File & Line Evidence",
+      "require_evidence_desc": "Reject speculative findings without concrete file:line or command output proof.",
+      "risk_matrix_title": "Risk-Scaled Human Approval Matrix",
+      "risk_matrix_desc": "Set required human approvals per risk tier and enforce non-negotiable safety invariants.",
+      "tier_approvals_label": "Required Human Approvals",
+      "second_classifier_label": "Second-Classifier Escalation",
+      "second_classifier_desc": "A second pass checks whether a Low-risk change still warrants a human reviewer.",
+      "trusted_only_label": "Trusted Authors Only for Light Paths",
+      "trusted_only_desc": "External or untrusted contributors always require at least one human approval.",
+      "bot_never_replaces_label": "Bot Approval Never Replaces Human",
+      "bot_never_replaces_desc": "Automated checks can clear Low Risk, never satisfy a required human slot.",
+      "dismiss_on_revision_label": "Dismiss Approvals on New Revision",
+      "dismiss_on_revision_desc": "Any new commit or agent push invalidates prior approvals until re-verified.",
+      "sensitive_paths_label": "Always-Human Sensitive Paths",
+      "sensitive_paths_desc": "Changes touching any matching glob automatically escalate to High Risk.",
+      "sensitive_path_placeholder": "e.g. billing/** or .github/workflows/**",
+      "add_path": "Add Path",
+      "remove_path": "Remove {{path}}",
+      "convergence_title": "Convergence Controls",
+      "convergence_desc": "Stop agent authors and agent reviewers from looping indefinitely.",
+      "max_rounds_label": "Review Round Cap",
+      "max_rounds_desc": "After this many rounds, pause and ask a human to rethink the approach.",
+      "diff_only_after_label": "Diff-Only Re-Review After Round",
+      "diff_only_after_desc": "After initial passes, inspect only newly added changes so rounds converge fast.",
+      "flag_class_label": "Flag Class of Bug",
+      "flag_class_desc": "Prompt authors to fix every occurrence of a defect class in one pass.",
+      "no_repeats_label": "Suppress Repeat Findings",
+      "no_repeats_desc": "Never re-post findings already raised or resolved in earlier rounds.",
+      "nightly_sweep_label": "Nightly Existing-Artifact Sweep",
+      "nightly_sweep_desc": "Scan existing code and docs overnight so pre-existing issues do not derail PRs.",
+      "context_title": "Context & REVIEW.md Rules",
+      "context_desc": "Fix recurring reviewer mistakes at the source by keeping owner guidelines crisp.",
+      "context_doc_label": "Context Document Path",
+      "failure_def_label": "What Failure Looks Like",
+      "guidelines_label": "Owner Review Guidelines",
+      "rollout_title": "Rollout, Fast Recovery & Circuit Breaker",
+      "rollout_desc": "Make mistakes fast and cheap to undo, and automatically alert when guardrails slip.",
+      "merge_queue_label": "Merge / Publish Queue",
+      "merge_queue_desc": "Re-run checks on the latest main branch so two clean changes cannot break together.",
+      "dogfooding_label": "Internal Dogfooding Flag First",
+      "dogfooding_desc": "Ship behind a feature flag internally before broad release.",
+      "gradual_release_label": "Gradual Channel Release",
+      "gradual_release_desc": "Release to latest first; stable channel trails behind telemetry.",
+      "circuit_breaker_revert_label": "Revert Rate Circuit Breaker",
+      "circuit_breaker_revert_desc": "Alert and recommend tightening approvals when revert rate exceeds this cap.",
+      "circuit_breaker_incident_label": "Escaped Incident Limit",
+      "circuit_breaker_incident_desc": "Maximum escaped incidents before the circuit breaker trips.",
+      "agents_section_title": "Built-in Execution Agents & Webhook",
+      "agents_section_desc": "Protected workspace agents run AI code review and browser testing automatically; they cannot be archived or deleted.",
+      "protected_badge": "Built-in - Protected",
+      "ai_reviewer_agent_label": "AI Code & Security Reviewer",
+      "ai_reviewer_agent_desc": "Runs parallel review passes, flags blocking defects, and checks security boundaries.",
+      "test_agent_label": "Browser & Functional Test Agent",
+      "test_agent_desc": "Verifies UI flows, builds, and end-to-end regressions in the verification layer.",
+      "agent_status_online": "Online",
+      "agent_status_idle": "Ready",
+      "agent_status_working": "Working",
+      "agent_status_offline": "Offline",
+      "webhook_label": "PR / CI Webhook Endpoint",
+      "webhook_desc": "POST GitHub pull_request payloads or JSON to trigger this review workflow automatically.",
+      "copy_webhook": "Copy URL",
+      "toast_webhook_copied": "Webhook URL copied"
+    },
+    "guardrails": {
+      "kpi_section_title": "Human Attention & Safety Guardrails",
+      "kpi_section_desc": "Optimize for minimum human review time without raising reverts or incidents.",
+      "metric_human_approvals": "Median Human Approvals",
+      "metric_human_approvals_sub": "P95: {{p95}} · {{zeroPct}}% zero-human shipped",
+      "metric_wait_time": "Avg Human Wait",
+      "minutes_value": "{{minutes}}m",
+      "metric_wait_time_sub": "Time waiting on a human reviewer",
+      "metric_convergence": "Pass in 1 Round",
+      "metric_convergence_sub": "Mean {{mean}} rounds · {{fivePlus}}% need 5+",
+      "metric_revert_guardrail": "Revert Guardrail",
+      "metric_revert_guardrail_sub": "Cap {{threshold}}% · {{incidents}} incident(s)",
+      "noise_title": "Reviewer Signal vs Noise",
+      "noise_desc": "Measure reviewer quality by tracking how authors respond to every posted finding.",
+      "signal_rate": "{{pct}}% actionable",
+      "noise_bar_aria": "Distribution of reviewer finding outcomes",
+      "circuit_breaker_banner": "Circuit breaker tripped: revert rate ({{revertPct}}%) exceeded the {{threshold}}% guardrail. Tighten approval rules before expanding zero-human merges.",
+      "action_tighten_low_risk": "Require 1 Human on Low Risk",
+      "toast_tightened": "Tightened Low Risk tier to require 1 human approval"
+    },
+    "evals": {
+      "section_title": "Incident-Driven Eval Loop",
+      "section_desc": "Every escaped incident or revert becomes an expert-verified case scored whenever prompts or rules change.",
+      "add_case_trigger": "Add Case",
+      "score_summary_title": "Current Recall: {{passed}} of {{total}} incident cases caught",
+      "last_run_meta": "Last scored at {{depth}} review depth",
+      "never_run": "Run the eval suite to score your current workflow settings.",
+      "empty": "No eval cases yet. Rollbacks and incidents can be promoted here with one click.",
+      "min_depth_badge": "Min depth: {{depth}}",
+      "verified_by_badge": "Verified by {{name}}",
+      "status_caught": "Caught",
+      "status_missed": "Missed",
+      "toast_ran": "Eval complete: {{passed}}/{{total}} cases caught ({{score}}%)",
+      "toast_added": "Added incident case to eval set",
+      "add_dialog_title": "Add Incident Eval Case",
+      "add_dialog_desc": "Capture an escaped bug or revert so workflow changes are scored against it.",
+      "field_title": "Incident / Defect Description",
+      "title_placeholder": "e.g. Missing tenant filter in batch worker query",
+      "field_source": "Incident or Revert Reference",
+      "source_placeholder": "e.g. INC-425 (Revert)",
+      "default_source_ref": "Manual Eval Case",
+      "field_verified_by": "Verified By",
+      "verified_by_placeholder": "e.g. Maya Patel",
+      "field_expected_layer": "Expected Catch Layer",
+      "field_min_depth": "Minimum Review Depth Required",
+      "add_button": "Add Eval Case"
+    },
+    "loading": "Loading review workflows...",
+    "error_title": "Unable to load review workflows",
+    "error_retry": "Retry",
+    "toast_error": "Action failed. Please try again."
   }
 }

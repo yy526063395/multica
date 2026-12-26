@@ -41,6 +41,7 @@ import { useT } from "../../i18n";
 import { ARCHIVED_VIEW_PARAM } from "../../inbox/components/inbox-view";
 import { AppLink } from "../../navigation";
 import { BrowserNotificationSetting } from "./browser-notification-setting";
+import { DesktopDynamicIslandSetting } from "./dynamic-island-setting";
 import {
   SettingsCard,
   SettingsRow,
@@ -412,6 +413,9 @@ export function NotificationsTab() {
             </SettingsRow>
           )}
         </SettingsCard>
+
+        {/* Desktop-only: floating Dynamic Island alerts for intervention and completion. */}
+        <DesktopDynamicIslandSetting />
 
         {/* Web-only: the browser permission banners require. Renders nothing on
             desktop (OS-native delivery) or where the Notification API is absent. */}

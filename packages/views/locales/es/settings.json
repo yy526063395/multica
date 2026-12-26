@@ -1904,6 +1904,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "Dynamic Island de escritorio",
+      "description": "Muestra un aviso flotante en la parte superior central cuando una tarea necesita tu intervención o finaliza.",
+      "region_label": "Dynamic Island de escritorio",
+      "preview_attention": "Probar intervención",
+      "preview_completed": "Probar finalización",
+      "save_failed": "No se pudo guardar la configuración de Dynamic Island.",
+      "kind": {
+        "needs_attention": "Requiere atención",
+        "completed": "Completado"
+      },
+      "reasons": {
+        "question": "Esperando tu respuesta",
+        "blocked": "Bloqueado y esperando",
+        "task_failed": "Ejecución fallida",
+        "review_requested": "Revisión solicitada",
+        "pending_review": "Listo para revisión",
+        "app_action": "Esperando aprobación",
+        "mentioned": "Te mencionó",
+        "assigned": "Asignado a ti",
+        "action_required": "Acción requerida",
+        "issue_done": "Tarea completada",
+        "ready_for_review": "Entregado para revisión",
+        "task_completed": "Ejecución completada",
+        "children_done": "Subtareas completadas",
+        "blockers_done": "Bloqueos resueltos",
+        "quick_create_done": "Incidencia creada"
+      },
+      "actions": {
+        "open_attention": "Atender ahora",
+        "open_completed": "Ver resultado",
+        "collapse": "Contraer",
+        "expand": "Ver detalles",
+        "dismiss": "Descartar aviso",
+        "dismiss_all": "Borrar todo",
+        "previous": "Aviso anterior",
+        "next": "Aviso siguiente"
+      }
     }
   },
   "members": {

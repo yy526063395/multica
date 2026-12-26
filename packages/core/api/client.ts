@@ -13,6 +13,35 @@ import type {
 } from "../types/two-factor";
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
 import {
+  ReviewWorkspaceDataSchema,
+  IssueReviewsDataSchema,
+  ReviewWorkflowSchema,
+  ReviewItemSchema,
+  ReviewEvalCaseSchema,
+  ReviewEvalRunSchema,
+  EMPTY_REVIEW_WORKSPACE_DATA,
+  EMPTY_ISSUE_REVIEWS_DATA,
+  EMPTY_REVIEW_WORKFLOW,
+  EMPTY_REVIEW_ITEM,
+  EMPTY_REVIEW_EVAL_CASE,
+  EMPTY_REVIEW_EVAL_RUN,
+} from "../reviews/schema";
+import type {
+  ApproveReviewItemRequest,
+  CreateReviewEvalCaseRequest,
+  CreateReviewWorkflowRequest,
+  IssueReviewsData,
+  ResolveReviewFindingRequest,
+  ReviewEvalCase,
+  ReviewEvalRun,
+  ReviewItem,
+  ReviewWorkflow,
+  ReviewWorkspaceData,
+  RollbackReviewItemRequest,
+  SubmitReviewItemRequest,
+  UpdateReviewWorkflowRequest,
+} from "../reviews/types";
+import {
   DocSchema,
   DocSummarySchema,
   DocFolderSchema,
@@ -7898,5 +7927,173 @@ export class ApiClient {
       EMPTY_REDEEM_TELEGRAM_BINDING_TOKEN_RESPONSE,
       { endpoint: "POST /api/telegram/binding/redeem" },
     );
+  }
+
+  // ── Universal Review Workflows ─────────────────────────────────────────────
+
+  async getReviewWorkspace(): Promise<ReviewWorkspaceData> {
+    const raw = await this.fetch<unknown>("/api/reviews/workspace");
+    return parseWithFallback(
+      raw,
+      ReviewWorkspaceDataSchema,
+      EMPTY_REVIEW_WORKSPACE_DATA,
+      { endpoint: "GET /api/reviews/workspace" },
+    );
+  }
+
+  async getReviewsByIssue(issueId: string): Promise<IssueReviewsData> {
+    const raw = await this.fetch<unknown>(`/api/reviews/by-issue/${issueId}`);
+    return parseWithFallback(
+      raw,
+      IssueReviewsDataSchema,
+      EMPTY_ISSUE_REVIEWS_DATA,
+      { endpoint: "GET /api/reviews/by-issue/:issueId" },
+    );
+  }
+
+  async startReviewForIssue(issueId: string): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/from-issue/${issueId}`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/from-issue/:issueId",
+    });
+  }
+
+  async createReviewWorkflow(body: CreateReviewWorkflowRequest): Promise<ReviewWorkflow> {
+    const raw = await this.fetch<unknown>("/api/reviews/workflows", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewWorkflowSchema, EMPTY_REVIEW_WORKFLOW, {
+      endpoint: "POST /api/reviews/workflows",
+    });
+  }
+
+  async updateReviewWorkflow(
+    id: string,
+    body: UpdateReviewWorkflowRequest,
+  ): Promise<ReviewWorkflow> {
+    const raw = await this.fetch<unknown>(`/api/reviews/workflows/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewWorkflowSchema, EMPTY_REVIEW_WORKFLOW, {
+      endpoint: "PATCH /api/reviews/workflows/:id",
+    });
+  }
+
+  async duplicateReviewWorkflow(id: string): Promise<ReviewWorkflow> {
+    const raw = await this.fetch<unknown>(`/api/reviews/workflows/${id}/duplicate`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewWorkflowSchema, EMPTY_REVIEW_WORKFLOW, {
+      endpoint: "POST /api/reviews/workflows/:id/duplicate",
+    });
+  }
+
+  async deleteReviewWorkflow(id: string): Promise<void> {
+    await this.fetch(`/api/reviews/workflows/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  async submitReviewItem(body: SubmitReviewItemRequest): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>("/api/reviews/items", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items",
+    });
+  }
+
+  async dispatchReviewItemRound(itemId: string): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/items/${itemId}/dispatch`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items/:id/dispatch",
+    });
+  }
+
+  async pushReviewItemRevision(itemId: string): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/items/${itemId}/revision`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items/:id/revision",
+    });
+  }
+
+  async resolveReviewFinding(
+    itemId: string,
+    findingId: string,
+    body: ResolveReviewFindingRequest,
+  ): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(
+      `/api/reviews/items/${itemId}/findings/${findingId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      },
+    );
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "PATCH /api/reviews/items/:id/findings/:findingId",
+    });
+  }
+
+  async approveReviewItem(
+    itemId: string,
+    body: ApproveReviewItemRequest,
+  ): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/items/${itemId}/approve`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items/:id/approve",
+    });
+  }
+
+  async shipReviewItem(itemId: string): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/items/${itemId}/ship`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items/:id/ship",
+    });
+  }
+
+  async rollbackReviewItem(
+    itemId: string,
+    body: RollbackReviewItemRequest,
+  ): Promise<ReviewItem> {
+    const raw = await this.fetch<unknown>(`/api/reviews/items/${itemId}/rollback`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewItemSchema, EMPTY_REVIEW_ITEM, {
+      endpoint: "POST /api/reviews/items/:id/rollback",
+    });
+  }
+
+  async createReviewEvalCase(body: CreateReviewEvalCaseRequest): Promise<ReviewEvalCase> {
+    const raw = await this.fetch<unknown>("/api/reviews/eval-cases", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return parseWithFallback(raw, ReviewEvalCaseSchema, EMPTY_REVIEW_EVAL_CASE, {
+      endpoint: "POST /api/reviews/eval-cases",
+    });
+  }
+
+  async runReviewEvalSuite(workflowId: string): Promise<ReviewEvalRun> {
+    const raw = await this.fetch<unknown>(`/api/reviews/workflows/${workflowId}/eval-runs`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, ReviewEvalRunSchema, EMPTY_REVIEW_EVAL_RUN, {
+      endpoint: "POST /api/reviews/workflows/:id/eval-runs",
+    });
   }
 }

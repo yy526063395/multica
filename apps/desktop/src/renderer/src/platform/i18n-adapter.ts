@@ -1,6 +1,7 @@
 import type { LocaleAdapter, SupportedLocale } from "@multica/core/i18n";
 
-const STORAGE_KEY = "multica-locale";
+export const DESKTOP_LOCALE_STORAGE_KEY = "multica-locale";
+const STORAGE_KEY = DESKTOP_LOCALE_STORAGE_KEY;
 
 // Desktop adapter:
 //   - User choice: localStorage (set by Settings switcher).

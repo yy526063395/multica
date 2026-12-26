@@ -1,11 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { buildIssueStatusCatalog } from "@multica/core/issue-statuses";
 import type { InboxItem, IssueStatusEntry } from "@multica/core/types";
 import { NavigationProvider } from "../../navigation";
 import type { NavigationAdapter } from "../../navigation";
-import { InboxContextMenuProvider } from "./inbox-context-menu";
 import { InboxListItem } from "./inbox-list-item";
 
 // The catalog is server state; these suites render leaves without a
@@ -72,18 +71,13 @@ vi.mock("../../common/actor-avatar", () => ({
   ),
 }));
 vi.mock("./inbox-detail-label", () => ({
-  InboxDetailLabel: ({ item }: { item: InboxItem }) => (
-    <span data-testid="inbox-detail-label">{item.type}</span>
-  ),
+  InboxDetailLabel: () => null,
   useTypeLabels: () => ({
-    new_comment: "New comment",
     autopilot_paused: "Autopilot paused",
     autopilot_quota_exceeded: "Autopilot run limit reached",
   }),
 }));
 vi.mock("../../i18n", () => ({ useT: () => ({ t: () => "label" }) }));
-const shell = vi.hoisted(() => ({ v1Enabled: false }));
-vi.mock("../../layout/app-shell-context", () => ({ useAppShell: () => shell }));
 
 function item(overrides: Partial<InboxItem> = {}): InboxItem {
   return {
@@ -125,23 +119,19 @@ function makeAdapter(
 function renderRow(props: {
   item: InboxItem;
   view: "inbox" | "archived";
-  compact?: boolean;
   adapter?: NavigationAdapter;
   onClick?: () => void;
   isSelected?: boolean;
-  kept?: string | null;
-  settled?: boolean;
+  treeMeta?: import("@multica/core/inbox/tree").InboxTreeMeta;
 }) {
   return render(
     <WorkspaceSlugProvider slug="acme">
       <NavigationProvider value={props.adapter ?? makeAdapter()}>
         <InboxListItem
           item={props.item}
-          compact={props.compact}
           view={props.view}
           isSelected={props.isSelected ?? false}
-          kept={props.kept}
-          settled={props.settled}
+          treeMeta={props.treeMeta}
           onClick={props.onClick ?? vi.fn()}
           onAction={vi.fn()}
         />
@@ -154,30 +144,6 @@ const unreadDot = (container: HTMLElement) => container.querySelector('[data-mc=
 const title = (container: HTMLElement) => container.querySelector(".truncate");
 
 describe("InboxListItem unread affordance", () => {
-  it("hides the action label in compact rows while keeping unread state and keyboard activation", () => {
-    const onClick = vi.fn();
-    const { container, unmount } = renderRow({ item: item({ type: "new_comment" }), compact: true, view: "inbox", onClick });
-    expect(screen.queryByText("New comment")).toBeNull();
-    expect(screen.queryByTestId("inbox-detail-label")).toBeNull();
-    expect(unreadDot(container)).not.toBeNull();
-    expect(title(container)?.parentElement?.className).toContain("basis-24");
-    fireEvent.keyDown(screen.getByRole("button", { name: /Issue title/ }), { key: "Enter" });
-    expect(onClick).toHaveBeenCalledOnce();
-    unmount();
-
-    const needsMe = renderRow({ item: item({ type: "agent_question" }), compact: true, view: "inbox" });
-    expect(screen.queryByText("Waiting for your answer")).toBeNull();
-    expect(needsMe.queryByTestId("inbox-detail-label")).toBeNull();
-    needsMe.unmount();
-  });
-
-  it("keeps the settled label in compact rows after archiving", () => {
-    const { container } = renderRow({ item: item(), compact: true, view: "inbox", kept: "Archived", settled: true });
-    expect(screen.getByText("Archived")).toBeTruthy();
-    expect(screen.queryByText("New comment")).toBeNull();
-    expect(unreadDot(container)).toBeNull();
-  });
-
   it("marks an unread row in the main inbox", () => {
     const { container } = renderRow({ item: item({ read: false }), view: "inbox" });
 
@@ -214,14 +180,6 @@ describe("InboxListItem theme hooks", () => {
     );
     expect(anchor(renderRow({ item: item(), view: "inbox" }).container)).toHaveAttribute("data-selected", "false");
   });
-
-  it("leaves unread-dot width to CSS so themes can resize it symmetrically", () => {
-    const { container } = renderRow({ item: item({ read: false }), view: "inbox" });
-    const dot = unreadDot(container) as HTMLElement | null;
-    expect(dot).not.toBeNull();
-    expect(dot).toHaveClass("size-1.5");
-    expect(dot?.style.width).toBe("");
-  });
 });
 
 describe("InboxListItem issue activity", () => {
@@ -245,19 +203,6 @@ describe("InboxListItem issue activity", () => {
     expect(
       getByTestId("issue-agent-activity").getAttribute("data-hover-card"),
     ).toBe("false");
-  });
-
-  it("never gives up the time's width, only the detail text's (MUL-12021)", () => {
-    const { container } = renderRow({ item: item(), view: "inbox" });
-    const detail = container.querySelector("p")!;
-    const line = detail.parentElement!;
-
-    // The badge and the time sit directly in the row: wrapped together they
-    // shrink as a unit, and the time spills out of a narrow list.
-    expect(detail).toHaveClass("min-w-8", "flex-1", "shrink-[9999]", "basis-20");
-    expect(screen.getByTestId("issue-agent-activity").parentElement).toBe(line);
-    expect(line.lastElementChild).toHaveClass("shrink-0", "whitespace-nowrap", "text-right", "tabular-nums");
-    expect(line.lastElementChild).toHaveAttribute("data-time-samples");
   });
 
   it("omits issue activity for a notification without an issue", () => {
@@ -491,78 +436,36 @@ describe("InboxListItem status glyph", () => {
   });
 });
 
-describe("InboxListItem kept/settled row state", () => {
-  it("replaces stale detail copy with kept text and hides live actions when settled", () => {
-    const { container, queryByTestId } = renderRow({
-      item: item({ type: "agent_question", read: false }),
+describe("InboxListItem tree hierarchy", () => {
+  it("omits tree branch guides on root/standalone items (depth 0)", () => {
+    const { container } = renderRow({
+      item: item({ id: "root-1" }),
       view: "inbox",
-      isSelected: true,
-      kept: "Archived · Leaves the Inbox when you move on",
-      settled: true,
+      treeMeta: {
+        depth: 0,
+        hasParentInList: false,
+        hasChildrenInList: true,
+        isLastChild: false,
+        ancestorHasNextSibling: [],
+      },
     });
-
-    expect(queryByTestId("inbox-detail-label")).toBeNull();
-    expect(container.querySelector('[data-slot="inbox-kept-label"]')?.textContent).toBe(
-      "Archived · Leaves the Inbox when you move on",
-    );
-    expect(unreadDot(container)).toBeNull();
-    expect(container.querySelector("button")).toBeNull();
-  });
-});
-
-describe("InboxListItem new tab", () => {
-  const rowActions = { onMarkRead: vi.fn(), onMarkUnread: vi.fn(), onAction: vi.fn(), onDelete: vi.fn() };
-  const mention = item({ type: "mentioned", details: { comment_id: "c-1" } });
-  const openedBy = (open: (row: HTMLElement) => void) => {
-    const openInNewTab = vi.fn();
-    const { unmount } = render(
-      <WorkspaceSlugProvider slug="acme">
-        <NavigationProvider value={makeAdapter({ openInNewTab })}>
-          <InboxContextMenuProvider view="inbox" actions={rowActions}>
-            <InboxListItem item={mention} view="inbox" isSelected={false} onClick={vi.fn()} onAction={vi.fn()} />
-          </InboxContextMenuProvider>
-        </NavigationProvider>
-      </WorkspaceSlugProvider>,
-    );
-    open(screen.getByTestId("actor-avatar").closest<HTMLElement>('[role="button"]')!);
-    unmount();
-    return openInNewTab.mock.calls[0]?.[0];
-  };
-  const ways: [string, (row: HTMLElement) => void][] = [
-    ["cmd-click", (row) => fireEvent.click(row, { metaKey: true })],
-    ["middle click", (row) => fireEvent(row, new MouseEvent("auxclick", { bubbles: true, button: 1, cancelable: true }))],
-    ["the context menu", (row) => {
-      fireEvent.contextMenu(row);
-      fireEvent.click(screen.getAllByRole("menuitem")[0]!);
-    }],
-  ];
-
-  afterEach(() => {
-    shell.v1Enabled = false;
+    expect(container.querySelector('[data-mc="inbox-item"]')?.getAttribute("data-inbox-depth")).toBe("0");
+    expect(container.querySelector("[data-inbox-tree-branch]")).toBeNull();
   });
 
-  it.each(ways)("opens at the notification from %s in Multica 1.0", (_name, open) => {
-    shell.v1Enabled = true;
-    expect(openedBy(open)).toBe("/acme/issues/issue-1#comment-c-1");
-  });
-
-  it.each(ways)("opens the issue from %s in the classic Inbox", (_name, open) => {
-    expect(openedBy(open)).toBe("/acme/issues/issue-1");
-  });
-});
-
-describe("InboxListItem compact archive swap", () => {
-  it("omits opacity transition on compact rows so Archive swaps with time in the same frame", () => {
-    const compactView = renderRow({ item: item(), view: "inbox", compact: true });
-    const compactBtn = compactView.container.querySelector("button");
-    expect(compactBtn?.className).not.toContain("transition-opacity");
-    expect(compactBtn?.className).not.toContain("duration-100");
-    compactView.unmount();
-
-    const standardView = renderRow({ item: item(), view: "inbox", compact: false });
-    const standardBtn = standardView.container.querySelector("button");
-    expect(standardBtn?.className).toContain("transition-opacity");
-    expect(standardBtn?.className).toContain("duration-100");
-    standardView.unmount();
+  it("renders tree branch guides on child items (depth >= 1)", () => {
+    const { container } = renderRow({
+      item: item({ id: "child-1", issue_parent_id: "parent-1" }),
+      view: "inbox",
+      treeMeta: {
+        depth: 1,
+        hasParentInList: true,
+        hasChildrenInList: false,
+        isLastChild: true,
+        ancestorHasNextSibling: [],
+      },
+    });
+    expect(container.querySelector('[data-mc="inbox-item"]')?.getAttribute("data-inbox-depth")).toBe("1");
+    expect(container.querySelector("[data-inbox-tree-branch]")).not.toBeNull();
   });
 });

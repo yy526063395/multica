@@ -1,7 +1,6 @@
 import type { Issue, IssueMetadata, IssueReaction } from "./issue";
 import type { IssueProperty, IssuePropertyValues } from "./property";
 import type { Agent } from "./agent";
-import type { ChatQuotedMessage } from "./chat";
 import type { InboxItem } from "./inbox";
 import type { Comment, Reaction } from "./comment";
 import type { TimelineEntry } from "./activity";
@@ -72,7 +71,6 @@ export type WSEventType =
   | "chat:message"
   | "chat:done"
   | "chat:reply_notification"
-  | "chat:project_activity"
   | "chat:quick_actions"
   | "chat:cancel_finalized"
   | "chat:wakeup_changed"
@@ -83,8 +81,6 @@ export type WSEventType =
   | "project:created"
   | "project:updated"
   | "project:deleted"
-  | "project:members_changed"
-  | "project:access_revoked"
   | "project_resource:created"
   | "project_resource:updated"
   | "project_resource:deleted"
@@ -119,7 +115,9 @@ export type WSEventType =
   | "pull_request:updated"
   | "pull_request:unlinked"
   | "environment:changed"
-  | "wakeup:changed";
+  | "review:workflow_changed"
+  | "review:item_changed"
+  | "review:eval_changed";
 
 export interface WSMessage<T = unknown> {
   type: WSEventType;
@@ -148,9 +146,6 @@ export interface IssueUpdatedPayload {
   project_changed?: boolean;
   stage_changed?: boolean;
   title_changed?: boolean;
-  priority_changed?: boolean;
-  start_date_changed?: boolean;
-  due_date_changed?: boolean;
   parent_changed?: boolean;
   // A blocker edge was added or removed; the issue at its other end lists
   // this one under `blocking`, so the change reaches past this issue.
@@ -230,12 +225,6 @@ export interface IssueViewPreferenceChangedPayload {
 
 export interface AgentStatusPayload {
   agent: Agent;
-  /**
-   * Present and true on task-lifecycle status reconciliations where only
-   * `agent.status` and `agent.updated_at` changed. Clients can patch cached
-   * agent entries in place instead of refetching the workspace agent list.
-   */
-  status_only?: boolean;
 }
 
 export interface AgentCreatedPayload {
@@ -556,8 +545,6 @@ export interface ChatMessageEventPayload {
   content: string;
   task_id?: string;
   created_at: string;
-  /** Set when the message replies to an earlier one. */
-  quoted_message?: ChatQuotedMessage;
 }
 
 /** Owner-only system alert, also received while connected to another workspace. */
@@ -683,16 +670,6 @@ export interface ProjectDeletedPayload {
   project_id: string;
 }
 
-/** A private project's member list changed; sent to whoever can see it afterwards. */
-export interface ProjectMembersChangedPayload {
-  project_id: string;
-}
-
-/** This member can no longer see the project; sent to them alone. */
-export interface ProjectAccessRevokedPayload {
-  project_id: string;
-}
-
 export interface ProjectResourceCreatedPayload {
   project_id: string;
   resource: ProjectResource;
@@ -813,7 +790,6 @@ export interface WSEventPayloadMap {
   "chat:message": ChatMessageEventPayload;
   "chat:done": ChatDonePayload;
   "chat:reply_notification": ChatReplyNotificationPayload;
-  "chat:project_activity": Pick<ChatReplyNotificationPayload, "workspace_id" | "chat_session_id" | "message_id">;
   "chat:quick_actions": ChatQuickActionsPayload;
   "chat:cancel_finalized": ChatCancelFinalizedPayload;
   "chat:wakeup_changed": ChatWakeupChangedPayload;
@@ -824,8 +800,6 @@ export interface WSEventPayloadMap {
   "project:created": ProjectCreatedPayload;
   "project:updated": ProjectUpdatedPayload;
   "project:deleted": ProjectDeletedPayload;
-  "project:members_changed": ProjectMembersChangedPayload;
-  "project:access_revoked": ProjectAccessRevokedPayload;
   "project_resource:created": ProjectResourceCreatedPayload;
   "project_resource:updated": ProjectResourceUpdatedPayload;
   "project_resource:deleted": ProjectResourceDeletedPayload;
@@ -856,8 +830,9 @@ export interface WSEventPayloadMap {
   "pull_request:updated": unknown;
   "pull_request:unlinked": unknown;
   "environment:changed": { issue_id: string };
-  /** Without `issue_id` the change reaches every issue in the workspace. */
-  "wakeup:changed": { issue_id?: string };
+  "review:workflow_changed": { workflow_id?: string; action?: string };
+  "review:item_changed": { review_item_id?: string; workflow_id?: string };
+  "review:eval_changed": { workflow_id?: string };
 }
 
 /**

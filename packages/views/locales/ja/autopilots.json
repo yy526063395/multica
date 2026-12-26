@@ -14,8 +14,7 @@
       "created": "作成日時"
     },
     "no_matches": "該当する自動化はありません",
-    "retry": "再試行",
-    "next_run_after": "{{date}}以降"
+    "retry": "再試行"
   },
   "status": {
     "active": "アクティブ",
@@ -431,7 +430,6 @@
     "no_upcoming_runs": "この式に該当する今後の実行はありません。",
     "describe": {
       "days_every": "毎日",
-      "days_at": "{{days}} {{time}}",
       "days_monthly": "毎月 {{day}} 日",
       "days_long": {
         "sun": "日曜",
@@ -595,10 +593,10 @@
       }
     },
     "defaults": {
-      "title": "親タスクの担当者を起動",
+      "title": "サブタスクが終わったとき",
       "description": "あるステージが終わり、後のステージが待っているときに親タスクの担当者を起こし、すべてのサブタスクが終わったときにもう一度起こします。担当者がメンバーの場合は受信トレイに通知します。",
-      "description_delivered": "作業中のサブタスクがなくなったときに親タスクの担当者を起こします。ブロックや失敗で止まったものも含みます。サブタスクがやり直されると、もう一度起こします。担当者がメンバーの場合は受信トレイに通知します。",
       "badge": "ワークスペースの既定値",
+      "enabled": "既定でオン",
       "instruction": "既定の指示",
       "instruction_hint": "起こしたエージェントに送られます。空欄のままなら下の組み込みの指示を使います。",
       "instruction_placeholder": "空欄なら組み込みの指示を使います",
@@ -621,87 +619,379 @@
     "description": "スケジュールか Webhook を設定すると、起動のたびにタスクを作ってエージェントに渡すか、エージェントを直接実行します。テンプレートを選んで調整するだけです。",
     "templates": "テンプレートから始める"
   },
-  "automation": {
+  "reviews": {
+    "title": "レビュー",
+    "default_reviewer": "チームレビュアー",
+    "trusted_author": "信頼済み",
+    "behind_feature_flag": "フラグ保護",
+    "duration_seconds": "{{seconds}}秒",
+    "common": {
+      "cancel": "キャンセル"
+    },
     "tabs": {
-      "routines": "ルーティン",
-      "followups": "フォロー"
+      "aria": "レビューワークスペースのタブ",
+      "queue": "キュー",
+      "workflow": "ワークフロー",
+      "guardrails": "ガードレールと評価"
     },
-    "carriers": {
-      "agent_chat": "エージェントとのチャット",
-      "project_chat": "プロジェクトチャット",
-      "project_chat_named": "{{project}} のプロジェクトチャット",
-      "issue": "タスクのフォロー"
+    "actions": {
+      "submit_review": "レビューを依頼",
+      "new_workflow": "新規ワークフロー",
+      "run_eval": "評価スイートを実行"
     },
-    "quiet": {
-      "column": "静止時間",
-      "header_badge": "静止時間 {{window}}",
-      "inherited_short": "デフォルト {{window}}",
-      "always_on": "終日対応",
-      "use_default": "デフォルトに戻す",
-      "customize": "個別に設定"
+    "domain": {
+      "code": "コード・PR",
+      "docs": "ドキュメント",
+      "release": "リリース・設定",
+      "design": "デザイン・UI",
+      "custom": "カスタム"
     },
-    "routines": {
-      "new_routine": "新規ルーティン",
-      "active": "有効",
-      "webhook": "Webhook イベントで実行",
-      "api": "API 呼び出しで実行",
-      "no_trigger": "トリガー未設定",
-      "on_event": "イベント発生時",
-      "last_failed": "前回の実行に失敗",
-      "deferred": "静止時間のため {{time}} に延期",
-      "deferred_override": "個別の静止時間のため {{time}} に延期",
-      "checkin_started": "巡回を開始しました",
-      "checkin_owner_only": "巡回を管理できるのはプロジェクトチャットの作成者のみです",
-      "checkin_needs_lead": "先にプロジェクトの担当エージェントを設定してください",
-      "read_only": "このルーティンを編集する権限がありません",
-      "load_error": "ルーティンを読み込めません",
-      "loading": "ルーティンを読み込み中...",
-      "no_matches": "一致するルーティンはありません"
+    "depth": {
+      "quick": "クイック",
+      "standard": "標準",
+      "deep": "ディープ"
     },
-    "followups": {
-      "scopes": {
-        "active": "待機中",
-        "paused": "自動一時停止",
-        "disabled": "オフ",
-        "ended": "終了",
-        "all": "すべてのフォロー"
+    "risk": {
+      "low": "低リスク",
+      "medium": "中リスク",
+      "high": "高リスク"
+    },
+    "status": {
+      "in_review": "レビュー中",
+      "needs_human": "人間承認待ち",
+      "blocked": "ブロック中",
+      "ready": "リリース可能",
+      "shipped": "リリース済み",
+      "reverted": "ロールバック済み"
+    },
+    "author_type": {
+      "agent": "AIエージェント",
+      "human": "メンバー"
+    },
+    "layer_role": {
+      "automated": "自動",
+      "human_scaled": "リスク別人間判断",
+      "recovery": "復旧"
+    },
+    "layer_status": {
+      "passed": "通過",
+      "failed": "ブロック",
+      "running": "実行中",
+      "waiting_human": "人間待ち",
+      "skipped": "待機中"
+    },
+    "layers": {
+      "verification": {
+        "name": "Pre-submit Verification",
+        "summary": "Author runs tests, build, and fresh-context self-review before asking anyone else."
       },
-      "expected": "予定",
-      "on_condition": "条件を満たしたとき",
-      "cancel": "フォローを解除",
-      "cancelled": "フォローを解除しました",
-      "cancel_failed": "フォローを解除できません",
-      "undo_failed": "このフォローを元に戻せません",
-      "load_error": "フォローを読み込めません",
-      "load_partial": "一部のフォローを読み込めませんでした。",
-      "loading": "フォローを読み込み中...",
-      "load_more": "さらに読み込む",
-      "no_matches": "一致するフォローはありません",
-      "empty_title": "待機中のフォローはありません",
-      "empty_hint": "チャットで「終わったら教えて」「明日の朝もう一度見て」と伝えると、エージェントが時間どおりに戻ってきます。",
-      "read_only": "作成者またはワークスペース管理者のみが管理できます",
-      "auto_paused_other": "{{count}} 件のフォローが自動一時停止されました。最新：{{issue}}、{{reason}}"
+      "required_checks": {
+        "name": "Required Checks",
+        "summary": "Deterministic lint, types, tests, and policy checks that block when red."
+      },
+      "ai_review": {
+        "name": "Parallel AI Review",
+        "summary": "Multiple agents hunt for issues in parallel; verifiers vote before posting."
+      },
+      "security_review": {
+        "name": "Security & Policy",
+        "summary": "Independent blocking pass for permissions, secrets, and compliance risks."
+      },
+      "human_approval": {
+        "name": "Risk-Scaled Approval",
+        "summary": "Classifier sets 0, 1, or 2 human approvals from the change itself."
+      },
+      "rollout_recovery": {
+        "name": "Rollout & Recovery",
+        "summary": "Merge queue, internal dogfooding, gradual release, and one-step rollback."
+      }
     },
-    "rules": {
-      "title": "デフォルトルール",
-      "child_done_on": "サブタスク終了時に親タスクの担当者を起動：オン",
-      "child_done_delivered": "サブタスクがすべて提出されたら親タスクの担当者を起動",
-      "child_done_off": "サブタスク終了時に親タスクの担当者を起動：オフ",
-      "adjust": "デフォルトルールを調整",
-      "view": "デフォルトルールを表示",
-      "loading": "デフォルトルールを読み込み中..."
+    "risk_reasons": {
+      "sensitive_path": "Sensitive path matched",
+      "untrusted_author": "Untrusted author requires human sign-off",
+      "second_classifier_escalation": "Escalated by second classifier",
+      "behind_feature_flag": "Guarded behind a feature flag",
+      "additive_low_risk": "Small additive change",
+      "standard_change": "Standard product change",
+      "high_blast_radius": "Wide change footprint"
     },
-    "popover": {
-      "title": "フォローとルーティン",
-      "all_automation": "すべての自動化",
-      "next_run": "次回 {{time}}",
-      "followups_empty": "このチャットにフォローはありません。",
-      "routines_empty": "このエージェントにルーティンはまだありません。"
+    "templates": {
+      "code_pr": {
+        "title": "Code & PR Layered Review",
+        "summary": "Six-layer continuous review with verifier voting, risk tiers, and fast rollback."
+      },
+      "docs_content": {
+        "title": "Docs & Knowledge Accuracy",
+        "summary": "Fast-path fact, link, and locale parity checks where failure means misleading docs."
+      },
+      "release_config": {
+        "title": "Release & Config Gate",
+        "summary": "Deep blast-radius review with two-human production sign-off and canary rollback."
+      },
+      "design_ui": {
+        "title": "UI & Design Spec Review",
+        "summary": "Accessibility contrast, semantic tokens, and targeted human design review."
+      }
     },
-    "silence": {
-      "quiet_title": "デフォルトの静止時間",
-      "quiet_description": "この時間帯に予定されたルーティンは、終了時刻まで延期されます。ルーティンごとに個別設定もできます。",
-      "save_error": "ワークスペースの自動化設定を保存できません"
-    }
+    "queue": {
+      "list_aria": "Review queue items",
+      "search_placeholder": "Filter items or paths...",
+      "filter": {
+        "all": "All",
+        "needs_human": "Needs Human",
+        "blocked": "Blocked",
+        "ready": "Ready",
+        "landed": "Landed"
+      },
+      "empty_title": "No review items match",
+      "empty_description": "Submit a change to run it through every configured layer.",
+      "round_short": "R{{round}}/{{max}}",
+      "open_findings_short": "{{count}} open",
+      "select_prompt": "Select a review item to inspect its layers and findings.",
+      "back_to_list": "Back to Queue",
+      "accountable_owner": "Owner: {{owner}}",
+      "revision_and_round": "Rev {{revision}} · Round {{round}}/{{max}}",
+      "diff_only_active": "Diff-only re-review",
+      "round_cap_title": "Round cap ({{max}}) reached",
+      "round_cap_description": "Automated review rounds have not converged. Pause agent iteration and have a person reconsider the approach.",
+      "layers_section_title": "Six-Layer Defense Pipeline",
+      "layers_section_subtitle": "Each layer catches a different failure class",
+      "approval_section_title": "Risk Tier & Human Approval Gate",
+      "approval_section_desc": "The change sets the tier; human attention goes where blast radius is highest.",
+      "risk_decision_title": "Classifier Decision",
+      "human_approvals_title": "Human Approvals",
+      "bot_never_replaces_hint": "AI review can clear low-risk checks, never fill a required human slot.",
+      "approvals_progress": "{{current}} / {{required}} approved",
+      "rev_tag": "rev {{revision}}",
+      "approval_dismissed": "Dismissed on new rev",
+      "approver_placeholder": "Reviewer name...",
+      "action_human_approve": "Approve Revision",
+      "action_next_round": "Next Review Round",
+      "action_push_revision": "Push New Revision",
+      "action_ship": "Ship Change",
+      "shipped_ownership_note": "Landed and owned by {{owner}}. One-step rollback stays armed.",
+      "action_rollback": "Trigger Rollback",
+      "changed_paths_title": "Changed Scope",
+      "toast_approved": "Recorded human approval from {{reviewer}}",
+      "toast_next_round": "Ran review round {{round}}",
+      "toast_new_revision": "Pushed revision {{revision}}; prior approvals re-evaluated",
+      "toast_shipped": "Change entered staged rollout",
+      "toast_rolled_back": "Change rolled back immediately",
+      "execution_section_title": "リアルタイムエージェント実行と関連タスク",
+      "execution_section_desc": "保護された組み込みエージェントに割り当てられた実行タスクです。",
+      "issue_ai_review": "コードレビュータスク",
+      "issue_browser_test": "ブラウザ機能テストタスク",
+      "issue_rollback": "ロールバックタスク",
+      "open_issue": "タスクを開く",
+      "open_pr": "PR を開く"
+    },
+    "findings": {
+      "section_title": "Verified Findings",
+      "section_desc": "Only findings backed by {{quorum}}/{{total}} verifier consensus are posted. Every open finding must be answered.",
+      "count_summary": "{{open}} open / {{total}} total",
+      "empty": "No findings reported. All enabled automated passes came back clean.",
+      "verifier_votes": "{{for}}/{{total}} verified",
+      "toast_updated": "Finding status updated",
+      "action_mark_fixed": "Mark Fixed",
+      "action_resolve": "Resolve",
+      "action_intentional": "Intentional",
+      "action_false_positive": "False Positive",
+      "action_reopen": "Reopen",
+      "severity": {
+        "important": "Important",
+        "nit": "Nit",
+        "pre_existing": "Pre-existing"
+      },
+      "resolution": {
+        "open": "Open",
+        "fixed": "Fixed",
+        "resolved_with_reason": "Resolved",
+        "false_positive": "False Positive",
+        "intentional": "Intentional",
+        "ignored": "Ignored"
+      }
+    },
+    "submit_dialog": {
+      "title": "Submit Item for Review",
+      "description": "Run a new change through \"{{workflow}}\" to classify risk and execute automated layers.",
+      "field_title": "Title",
+      "title_placeholder": "e.g. Harden OAuth refresh token rotation",
+      "field_summary": "Testing, Risk & Revert Summary",
+      "summary_placeholder": "How it was verified and how to revert in one step...",
+      "default_summary": "Verified locally with tests and one-step rollback plan.",
+      "field_author_type": "Author Type",
+      "field_author_name": "Author Name",
+      "author_placeholder": "e.g. Builder Agent",
+      "field_owner": "Accountable Human Owner",
+      "owner_placeholder": "e.g. Lin Wei",
+      "field_paths": "Changed Paths or Scope (one per line)",
+      "paths_placeholder": "auth/session_refresh.go\nserver/internal/handler/auth.go",
+      "trusted_author": "Trusted author list",
+      "trusted_author_hint": "Only trusted authors qualify for lighter 0-human approval paths.",
+      "behind_flag": "Guarded behind feature flag",
+      "behind_flag_hint": "Additive flag-gated changes can qualify for Low Risk.",
+      "submit_button": "Run Review Layers",
+      "toast_submitted": "Review item submitted and evaluated",
+      "field_pr_url": "PR またはプレビュー URL（任意）",
+      "pr_url_placeholder": "https://github.com/org/repo/pull/123",
+      "dispatch_agents": "組み込みレビュー・テストエージェントを今すぐ起動",
+      "dispatch_agents_hint": "コードレビュー専門家とブラウザテストエージェントに並列タスクを発行します。"
+    },
+    "rollback_dialog": {
+      "title": "Trigger One-Step Rollback?",
+      "description": "This marks the shipped change as reverted, disables its rollout, and records an incident against the workflow guardrail.",
+      "add_to_eval": "Promote to Eval Set",
+      "add_to_eval_hint": "Turn this revert into a permanent regression case so the reviewer catches it next time.",
+      "confirm": "Confirm Rollback"
+    },
+    "create_dialog": {
+      "title": "New Review Workflow",
+      "description": "Start from a domain blueprint and tailor layers, risk tiers, and convergence rules.",
+      "field_name": "Workflow Name",
+      "field_domain": "Domain",
+      "create_button": "Create Workflow"
+    },
+    "delete_dialog": {
+      "title": "Delete Review Workflow?",
+      "description": "This permanently removes \"{{name}}\" along with its queue items and eval cases.",
+      "confirm": "Delete Workflow"
+    },
+    "designer": {
+      "toast_created": "Created workflow \"{{name}}\"",
+      "toast_saved": "Workflow configuration updated",
+      "toast_duplicated": "Duplicated as \"{{name}}\"",
+      "toast_deleted": "Workflow deleted",
+      "action_pause": "Pause",
+      "action_resume": "Activate",
+      "action_duplicate": "Duplicate",
+      "action_delete": "Delete",
+      "decrease": "Decrease value",
+      "increase": "Increase value",
+      "layers_title": "Six-Layer Defense Pipeline",
+      "layers_desc": "Toggle each defense layer. Blocking layers halt progression until resolved.",
+      "ai_review_title": "Parallel AI Review & Verifier Voting",
+      "ai_review_desc": "Match review effort to risk and filter out noisy comments before humans see them.",
+      "depth_label": "Review Depth",
+      "depth_desc": "Use Quick for routine changes and Deep where one missed defect is expensive.",
+      "parallel_agents_label": "Parallel Reviewer Agents",
+      "parallel_agents_desc": "Independent agents hunting for distinct defect classes at once.",
+      "verifier_quorum_label": "Verifier Consensus Quorum",
+      "verifier_quorum_desc": "A finding posts only when at least {{quorum}} of {{total}} verifiers confirm it.",
+      "drop_nits_label": "Drop Pure Style Nits",
+      "drop_nits_desc": "Prevent agent authors from churning extra rounds over formatting or minor diagnostics.",
+      "require_evidence_label": "Require File & Line Evidence",
+      "require_evidence_desc": "Reject speculative findings without concrete file:line or command output proof.",
+      "risk_matrix_title": "Risk-Scaled Human Approval Matrix",
+      "risk_matrix_desc": "Set required human approvals per risk tier and enforce non-negotiable safety invariants.",
+      "tier_approvals_label": "Required Human Approvals",
+      "second_classifier_label": "Second-Classifier Escalation",
+      "second_classifier_desc": "A second pass checks whether a Low-risk change still warrants a human reviewer.",
+      "trusted_only_label": "Trusted Authors Only for Light Paths",
+      "trusted_only_desc": "External or untrusted contributors always require at least one human approval.",
+      "bot_never_replaces_label": "Bot Approval Never Replaces Human",
+      "bot_never_replaces_desc": "Automated checks can clear Low Risk, never satisfy a required human slot.",
+      "dismiss_on_revision_label": "Dismiss Approvals on New Revision",
+      "dismiss_on_revision_desc": "Any new commit or agent push invalidates prior approvals until re-verified.",
+      "sensitive_paths_label": "Always-Human Sensitive Paths",
+      "sensitive_paths_desc": "Changes touching any matching glob automatically escalate to High Risk.",
+      "sensitive_path_placeholder": "e.g. billing/** or .github/workflows/**",
+      "add_path": "Add Path",
+      "remove_path": "Remove {{path}}",
+      "convergence_title": "Convergence Controls",
+      "convergence_desc": "Stop agent authors and agent reviewers from looping indefinitely.",
+      "max_rounds_label": "Review Round Cap",
+      "max_rounds_desc": "After this many rounds, pause and ask a human to rethink the approach.",
+      "diff_only_after_label": "Diff-Only Re-Review After Round",
+      "diff_only_after_desc": "After initial passes, inspect only newly added changes so rounds converge fast.",
+      "flag_class_label": "Flag Class of Bug",
+      "flag_class_desc": "Prompt authors to fix every occurrence of a defect class in one pass.",
+      "no_repeats_label": "Suppress Repeat Findings",
+      "no_repeats_desc": "Never re-post findings already raised or resolved in earlier rounds.",
+      "nightly_sweep_label": "Nightly Existing-Artifact Sweep",
+      "nightly_sweep_desc": "Scan existing code and docs overnight so pre-existing issues do not derail PRs.",
+      "context_title": "Context & REVIEW.md Rules",
+      "context_desc": "Fix recurring reviewer mistakes at the source by keeping owner guidelines crisp.",
+      "context_doc_label": "Context Document Path",
+      "failure_def_label": "What Failure Looks Like",
+      "guidelines_label": "Owner Review Guidelines",
+      "rollout_title": "Rollout, Fast Recovery & Circuit Breaker",
+      "rollout_desc": "Make mistakes fast and cheap to undo, and automatically alert when guardrails slip.",
+      "merge_queue_label": "Merge / Publish Queue",
+      "merge_queue_desc": "Re-run checks on the latest main branch so two clean changes cannot break together.",
+      "dogfooding_label": "Internal Dogfooding Flag First",
+      "dogfooding_desc": "Ship behind a feature flag internally before broad release.",
+      "gradual_release_label": "Gradual Channel Release",
+      "gradual_release_desc": "Release to latest first; stable channel trails behind telemetry.",
+      "circuit_breaker_revert_label": "Revert Rate Circuit Breaker",
+      "circuit_breaker_revert_desc": "Alert and recommend tightening approvals when revert rate exceeds this cap.",
+      "circuit_breaker_incident_label": "Escaped Incident Limit",
+      "circuit_breaker_incident_desc": "Maximum escaped incidents before the circuit breaker trips.",
+      "agents_section_title": "組み込み実行エージェントと Webhook",
+      "agents_section_desc": "削除不可の組み込みエージェントが AI レビューとブラウザテストを自動実行します。",
+      "protected_badge": "組み込み・削除不可",
+      "ai_reviewer_agent_label": "AI コード・セキュリティレビューエージェント",
+      "ai_reviewer_agent_desc": "並列レビュー、重大欠陥の検出、セキュリティ境界チェックを実行します。",
+      "test_agent_label": "ブラウザ・機能テストエージェント",
+      "test_agent_desc": "検証レイヤーでビルド確認、UI 動作、E2E リグレッションを検証します。",
+      "agent_status_online": "オンライン",
+      "agent_status_idle": "待機中",
+      "agent_status_working": "実行中",
+      "agent_status_offline": "オフライン",
+      "webhook_label": "PR / CI Webhook エンドポイント",
+      "webhook_desc": "GitHub pull_request イベントや JSON を POST してレビューを自動開始します。",
+      "copy_webhook": "URL をコピー",
+      "toast_webhook_copied": "Webhook URL をコピーしました"
+    },
+    "guardrails": {
+      "kpi_section_title": "Human Attention & Safety Guardrails",
+      "kpi_section_desc": "Optimize for minimum human review time without raising reverts or incidents.",
+      "metric_human_approvals": "Median Human Approvals",
+      "metric_human_approvals_sub": "P95: {{p95}} · {{zeroPct}}% zero-human shipped",
+      "metric_wait_time": "Avg Human Wait",
+      "minutes_value": "{{minutes}}m",
+      "metric_wait_time_sub": "Time waiting on a human reviewer",
+      "metric_convergence": "Pass in 1 Round",
+      "metric_convergence_sub": "Mean {{mean}} rounds · {{fivePlus}}% need 5+",
+      "metric_revert_guardrail": "Revert Guardrail",
+      "metric_revert_guardrail_sub": "Cap {{threshold}}% · {{incidents}} incident(s)",
+      "noise_title": "Reviewer Signal vs Noise",
+      "noise_desc": "Measure reviewer quality by tracking how authors respond to every posted finding.",
+      "signal_rate": "{{pct}}% actionable",
+      "noise_bar_aria": "Distribution of reviewer finding outcomes",
+      "circuit_breaker_banner": "Circuit breaker tripped: revert rate ({{revertPct}}%) exceeded the {{threshold}}% guardrail. Tighten approval rules before expanding zero-human merges.",
+      "action_tighten_low_risk": "Require 1 Human on Low Risk",
+      "toast_tightened": "Tightened Low Risk tier to require 1 human approval"
+    },
+    "evals": {
+      "section_title": "Incident-Driven Eval Loop",
+      "section_desc": "Every escaped incident or revert becomes an expert-verified case scored whenever prompts or rules change.",
+      "add_case_trigger": "Add Case",
+      "score_summary_title": "Current Recall: {{passed}} of {{total}} incident cases caught",
+      "last_run_meta": "Last scored at {{depth}} review depth",
+      "never_run": "Run the eval suite to score your current workflow settings.",
+      "empty": "No eval cases yet. Rollbacks and incidents can be promoted here with one click.",
+      "min_depth_badge": "Min depth: {{depth}}",
+      "verified_by_badge": "Verified by {{name}}",
+      "status_caught": "Caught",
+      "status_missed": "Missed",
+      "toast_ran": "Eval complete: {{passed}}/{{total}} cases caught ({{score}}%)",
+      "toast_added": "Added incident case to eval set",
+      "add_dialog_title": "Add Incident Eval Case",
+      "add_dialog_desc": "Capture an escaped bug or revert so workflow changes are scored against it.",
+      "field_title": "Incident / Defect Description",
+      "title_placeholder": "e.g. Missing tenant filter in batch worker query",
+      "field_source": "Incident or Revert Reference",
+      "source_placeholder": "e.g. INC-425 (Revert)",
+      "default_source_ref": "Manual Eval Case",
+      "field_verified_by": "Verified By",
+      "verified_by_placeholder": "e.g. Maya Patel",
+      "field_expected_layer": "Expected Catch Layer",
+      "field_min_depth": "Minimum Review Depth Required",
+      "add_button": "Add Eval Case"
+    },
+    "loading": "レビューワークフローを読み込み中...",
+    "error_title": "レビューワークフローを読み込めません",
+    "error_retry": "再試行",
+    "toast_error": "操作に失敗しました。もう一度お試しください。"
   }
 }

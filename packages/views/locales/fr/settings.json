@@ -1904,6 +1904,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "Dynamic Island sur le bureau",
+      "description": "Affiche un rappel flottant en haut de l’écran lorsqu’une demande attend votre intervention ou est terminée.",
+      "region_label": "Dynamic Island sur le bureau",
+      "preview_attention": "Aperçu intervention",
+      "preview_completed": "Aperçu terminé",
+      "save_failed": "Impossible d’enregistrer le paramètre Dynamic Island.",
+      "kind": {
+        "needs_attention": "Action requise",
+        "completed": "Terminé"
+      },
+      "reasons": {
+        "question": "En attente de votre réponse",
+        "blocked": "Bloqué et en attente",
+        "task_failed": "Exécution échouée",
+        "review_requested": "Revue demandée",
+        "pending_review": "En attente de revue",
+        "app_action": "En attente d’approbation",
+        "mentioned": "Vous a mentionné",
+        "assigned": "Assigné à vous",
+        "action_required": "Intervention requise",
+        "issue_done": "Demande terminée",
+        "ready_for_review": "Livré pour validation",
+        "task_completed": "Tâche terminée",
+        "children_done": "Sous-tâches terminées",
+        "blockers_done": "Blocages levés",
+        "quick_create_done": "Ticket créé"
+      },
+      "actions": {
+        "open_attention": "Intervenir",
+        "open_completed": "Voir le résultat",
+        "collapse": "Réduire",
+        "expand": "Développer",
+        "dismiss": "Fermer le rappel",
+        "dismiss_all": "Tout effacer",
+        "previous": "Rappel précédent",
+        "next": "Rappel suivant"
+      }
     }
   },
   "members": {
