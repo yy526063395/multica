@@ -1000,7 +1000,7 @@ export function IssueReviewProgressPanel({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 text-caption font-medium text-brand hover:underline"
                       >
-                        <span>查看合并到 master 的 PR</span>
+                        <span>查看合并到 main 的 PR</span>
                         <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     ) : (
@@ -1066,7 +1066,7 @@ export function IssueReviewProgressPanel({
             </>
           ) : (
             <span className="text-caption text-muted-foreground">
-              自动审核通过后将自动提交推送当前分支并生成合并到 master 的 PR
+              自动审核通过后将自动提交推送当前分支并生成合并到 main 的 PR
             </span>
           )}
         </div>

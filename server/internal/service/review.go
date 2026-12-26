@@ -284,7 +284,7 @@ func DefaultWorkflowPayloads(domain string) (
 			Role:     "recovery",
 			Enabled:  true,
 			Blocking: false,
-			Checks:   []string{"自动提交推送当前分支", "生成合并到 master 分支的 PR", "一键快速回滚"},
+			Checks:   []string{"自动提交推送当前分支", "生成合并到 main 分支的 PR", "一键快速回滚"},
 		},
 	}
 
@@ -1231,7 +1231,12 @@ func resolveGhBinary() string {
 	if p, err := exec.LookPath("gh"); err == nil {
 		return p
 	}
-	for _, candidate := range []string{`C:\Program Files\GitHub CLI\gh.exe`, `D:\tools\gh\gh.exe`} {
+	var candidates []string
+	if localAppData := os.Getenv("LOCALAPPDATA"); localAppData != "" {
+		candidates = append(candidates, filepath.Join(localAppData, "Programs", "gh", "bin", "gh.exe"))
+	}
+	candidates = append(candidates, `C:\Program Files\GitHub CLI\gh.exe`, `D:\tools\gh\gh.exe`)
+	for _, candidate := range candidates {
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate
 		}
@@ -1333,15 +1338,15 @@ func (s *ReviewService) DeliverReviewItem(
 			notes = append(notes, fmt.Sprintf("- **推送远程**：已推送到 `origin/%s`", branch))
 			ghBin := resolveGhBinary()
 			if ghBin == "" {
-				notes = append(notes, "- **创建 PR 跳过**：本机未安装 `gh` CLI，无法自动生成合并到 `master` 分支的 PR，请安装并登录 `gh` 后创建。")
+				notes = append(notes, "- **创建 PR 跳过**：本机未安装 `gh` CLI，无法自动生成合并到 `main` 分支的 PR，请安装并登录 `gh` 后创建。")
 			} else {
 				prTitle := fmt.Sprintf("%s: %s", item.Identifier, item.Title)
 				prBody := fmt.Sprintf("自动审核与功能测试已全部通过（第 %d 轮，修订 v%d）。", item.Round, item.Revision)
-				if prOut, prErr := runCmdCapture(ctx, repoRoot, ghBin, "pr", "create", "--base", "master", "--head", branch, "--title", prTitle, "--body", prBody); prErr != nil {
-					notes = append(notes, fmt.Sprintf("- **创建 PR 失败（目标 `master`）**：`%v`（%s）", prErr, prOut))
+				if prOut, prErr := runCmdCapture(ctx, repoRoot, ghBin, "pr", "create", "--base", "main", "--head", branch, "--title", prTitle, "--body", prBody); prErr != nil {
+					notes = append(notes, fmt.Sprintf("- **创建 PR 失败（目标 `main`）**：`%v`（%s）", prErr, prOut))
 				} else {
 					prURL = strings.TrimSpace(prOut)
-					notes = append(notes, fmt.Sprintf("- **合并到 `master` 的 PR**：%s", prURL))
+					notes = append(notes, fmt.Sprintf("- **合并到 `main` 的 PR**：%s", prURL))
 				}
 			}
 		}
