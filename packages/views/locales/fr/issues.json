@@ -703,10 +703,6 @@
     "task_tree_collapse_other": "Réduire {{identifier}} ({{count}} sous-tâches)",
     "task_tree_expand_one": "Développer {{identifier}} ({{count}} sous-tâche)",
     "task_tree_expand_other": "Développer {{identifier}} ({{count}} sous-tâches)",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "Lancer la revue",
     "start_review_tooltip": "Creer une tache de revue automatique (revue de code + test navigateur)",
     "start_review_success": "Revue creee et statut passe a En revue",

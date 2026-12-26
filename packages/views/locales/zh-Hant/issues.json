@@ -687,10 +687,6 @@
     "task_tree_loaded_announcement_other": "任務樹已載入，共 {{count}} 個任務",
     "task_tree_collapse_other": "收合 {{identifier}} 的 {{count}} 個子任務",
     "task_tree_expand_other": "展開 {{identifier}} 的 {{count}} 個子任務",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "發起審核",
     "start_review_tooltip": "自動建立審核任務（程式碼審核專家 + 瀏覽器功能測試助手）",
     "start_review_success": "已自動建立審核任務，狀態已切換為審核中",

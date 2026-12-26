@@ -687,10 +687,6 @@
     "task_tree_loaded_announcement_other": "任务树已加载，共 {{count}} 个任务",
     "task_tree_collapse_other": "折叠 {{identifier}} 的 {{count}} 个子任务",
     "task_tree_expand_other": "展开 {{identifier}} 的 {{count}} 个子任务",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "发起审核",
     "start_review_tooltip": "自动创建审核任务（代码审核专家 + 浏览器功能测试助手）",
     "start_review_success": "已自动创建审核任务，状态已切换为审核中",

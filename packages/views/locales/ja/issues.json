@@ -687,10 +687,6 @@
     "task_tree_loaded_announcement_other": "タスクツリーを読み込みました（{{count}} 件）",
     "task_tree_collapse_other": "{{identifier}} の {{count}} 件のサブタスクを折りたたむ",
     "task_tree_expand_other": "{{identifier}} の {{count}} 件のサブタスクを展開する",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "レビューを開始",
     "start_review_tooltip": "自動レビュータスクを作成（コードレビュー専門家 + ブラウザテスト）",
     "start_review_success": "レビュータスクを作成し、ステータスをレビュー中に変更しました",

@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   main: {
     plugins: [
-      externalizeDepsPlugin(),
+      externalizeDepsPlugin({ exclude: ["@multica/core"] }),
       {
         // src/main/index.ts loads main-app.ts only after taking the
         // single-instance lock, so a second instance started for a
@@ -68,13 +68,12 @@ export default defineConfig({
     ],
   },
   preload: {
-    // `@electron-toolkit/preload` must be bundled INTO the preload script:
-    // the renderer windows run with `sandbox: true`, and a sandboxed preload's
-    // `require` can only load `electron` plus a couple of node builtins — an
-    // externalized `require("@electron-toolkit/preload")` would throw and
-    // every contextBridge API would vanish. electron-vite emits preload as a
-    // single CJS bundle, which is exactly what the sandbox requires.
-    plugins: [externalizeDepsPlugin({ exclude: ["@electron-toolkit/preload"] })],
+    // Renderer windows run with `sandbox: true`, so a sandboxed preload's
+    // `require` can only load `electron` plus node builtins — disable
+    // externalizeDeps so every workspace/npm dep is bundled into CJS.
+    build: {
+      externalizeDeps: false,
+    },
   },
   renderer: {
     server: {

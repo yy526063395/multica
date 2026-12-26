@@ -188,7 +188,7 @@ export function IssueHeaderReviewProgressButton({
       )}
       <span>{t(($) => $.detail.review_panel_title)}</span>
       {latestItem && latestItem.round > 1 && (
-        <span className="rounded bg-muted px-1 py-0 text-micro font-mono text-muted-foreground tabular-nums">
+        <span className="rounded-sm bg-muted px-1 py-0 text-micro font-mono text-muted-foreground tabular-nums">
           R{latestItem.round}
         </span>
       )}
@@ -806,7 +806,7 @@ export function IssueReviewProgressPanel({
                       >
                         <span>{t(($) => $.detail.review_round_label, { round: r })}</span>
                         {r === activeItem.round && (
-                          <span className="rounded bg-brand/15 px-1 text-micro text-brand">
+                          <span className="rounded-sm bg-brand/15 px-1 text-micro text-brand">
                             {t(($) => $.detail.review_round_current)}
                           </span>
                         )}
@@ -1026,7 +1026,7 @@ export function IssueReviewProgressPanel({
                       {activeItem.changedPaths.slice(0, 8).map((p) => (
                         <span
                           key={p}
-                          className="inline-flex items-center gap-1 rounded border border-border bg-page-canvas px-1.5 py-0.5 font-mono text-micro text-foreground"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-page-canvas px-1.5 py-0.5 font-mono text-micro text-foreground"
                         >
                           <FileCode className="size-3 text-muted-foreground" aria-hidden="true" />
                           <span>{p}</span>
@@ -1158,7 +1158,7 @@ export function IssueReviewProgressPanel({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
             <div className="min-w-0">
               <div className="text-label font-medium text-foreground">
                 {tReview(($) => $.reviews.rollback_dialog.add_to_eval)}

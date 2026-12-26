@@ -687,10 +687,6 @@
     "task_tree_loaded_announcement_other": "태스크 트리를 불러왔습니다 ({{count}}개 태스크)",
     "task_tree_collapse_other": "{{identifier}}의 하위 태스크 {{count}}개 접기",
     "task_tree_expand_other": "{{identifier}}의 하위 태스크 {{count}}개 펼치기",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "리뷰 시작",
     "start_review_tooltip": "자동 리뷰 작업 생성(코드 리뷰어 + 브라우저 테스터)",
     "start_review_success": "리뷰 작업이 생성되고 상태가 리뷰 중으로 변경되었습니다",

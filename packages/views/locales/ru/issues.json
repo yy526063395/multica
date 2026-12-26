@@ -734,10 +734,6 @@
     "task_tree_expand_few": "Развернуть {{identifier}} ({{count}} подзадачи)",
     "task_tree_expand_many": "Развернуть {{identifier}} ({{count}} подзадач)",
     "task_tree_expand_other": "Развернуть {{identifier}} ({{count}} подзадач)",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "Начать проверку",
     "start_review_tooltip": "Создать задачу автоматической проверки (код-ревью + браузерный тест)",
     "start_review_success": "Задача проверки создана, статус изменен на На проверке",

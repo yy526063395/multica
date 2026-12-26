@@ -703,10 +703,6 @@
     "task_tree_collapse_other": "Recolher {{identifier}} ({{count}} subtarefas)",
     "task_tree_expand_one": "Expandir {{identifier}} ({{count}} subtarefa)",
     "task_tree_expand_other": "Expandir {{identifier}} ({{count}} subtarefas)",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "Iniciar revisao",
     "start_review_tooltip": "Criar tarefa de revisao automatica (revisor de codigo + testador de navegador)",
     "start_review_success": "Revisao criada e status alterado para Em revisao",

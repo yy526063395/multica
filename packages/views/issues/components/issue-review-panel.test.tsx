@@ -208,7 +208,7 @@ describe("IssueHeaderReviewButton & IssueReviewProgressPanel", () => {
     expect(screen.queryByText("Round 1 issue")).not.toBeInTheDocument();
 
     // Switch to Round 1
-    fireEvent.click(screen.getByRole("tab", { name: /第 1 轮/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Round 1|第 1 轮/ }));
     expect(await screen.findByText("Round 1 issue")).toBeInTheDocument();
     expect(screen.queryByText("Round 2 issue")).not.toBeInTheDocument();
   });

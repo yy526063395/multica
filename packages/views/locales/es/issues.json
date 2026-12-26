@@ -681,10 +681,6 @@
     "task_tree_collapse_other": "Contraer {{identifier}} ({{count}} subtareas)",
     "task_tree_expand_one": "Expandir {{identifier}} ({{count}} subtarea)",
     "task_tree_expand_other": "Expandir {{identifier}} ({{count}} subtareas)",
-    "add_row": {
-      "noun": {},
-      "menu": {}
-    },
     "start_review": "Iniciar revision",
     "start_review_tooltip": "Crear tarea de revision automatica (revisor de codigo + probador de navegador)",
     "start_review_success": "Revision creada y estado cambiado a En revision",

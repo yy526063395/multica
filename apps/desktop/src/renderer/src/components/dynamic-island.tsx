@@ -206,7 +206,7 @@ export function DynamicIslandView({
                   ? { duration: 0 }
                   : { duration: UI_MOTION_DURATION.fast, ease: UI_EASE_OUT }
               }
-              className="flex flex-col gap-2.5"
+              className="flex flex-col gap-2"
             >
               {/* Header row: status identity + issue identifier + queue + dismiss */}
               <div className="flex items-center justify-between gap-2">
