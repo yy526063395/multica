@@ -857,6 +857,7 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
       { queryKey: workspaceKeys.invitations(wsId) },
       { queryKey: projectKeys.all(wsId) },
       { queryKey: autopilotKeys.all(wsId), predicate: (query) => !isSettledOrPendingCronPreview(query) },
+      { queryKey: reviewKeys.all(wsId) },
       { queryKey: agentActivityKeys.all(wsId) },
       { queryKey: agentRunCountsKeys.all(wsId) },
       { queryKey: labelKeys.all(wsId) },
@@ -879,8 +880,6 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
       { queryKey: workspaceKeys.agents(wsId) },
       { queryKey: runtimeKeys.all(wsId) },
     ]);
-    qc.invalidateQueries({ queryKey: autopilotKeys.all(wsId) });
-    qc.invalidateQueries({ queryKey: reviewKeys.all(wsId) });
     // Every open tab reconnects, and these two stay mounted for the whole
     // workspace session. A hidden page only marks them; both refetch on window
     // focus once it is shown, and neither refetches on `online` while hidden.

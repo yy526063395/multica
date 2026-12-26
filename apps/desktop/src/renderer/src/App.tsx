@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CoreProvider } from "@multica/core/platform";
-import { HTML_LANG, pickLocale, type SupportedLocale } from "@multica/core/i18n";
+import {
+  APPEARANCE_STORAGE_KEY,
+  useAppearanceStore,
+} from "@multica/core/appearance";
+import { HTML_LANG, matchLocale, pickLocale, type SupportedLocale } from "@multica/core/i18n";
+import { I18nProvider } from "@multica/core/i18n/react";
 import { useAuthStore } from "@multica/core/auth";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import { useWorkspaceList } from "@multica/core/workspace";

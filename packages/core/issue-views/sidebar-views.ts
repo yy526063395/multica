@@ -167,7 +167,7 @@ export function useSidebarViews(wsId: string, userId: string | undefined) {
     async (next: string[]) => {
       if (ready) await save({ hidden: [], order: next });
     },
-    [ready, save, storedHidden],
+    [ready, save],
   );
 
   return {
