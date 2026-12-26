@@ -32,7 +32,8 @@ export function selectLocalDaemonTrayTasks(options: {
   slug: string;
   localDaemonId: string | null;
   snapshot: readonly TrayTaskSnapshotItem[];
-  agents: readonly Pick<Agent, "id" | "name">[];
+  agents: readonly (Pick<Agent, "id" | "name"> &
+    Partial<Pick<Agent, "avatar_url">>)[];
   runtimes: readonly (Pick<AgentRuntime, "id" | "daemon_id"> &
     Partial<Pick<AgentRuntime, "provider">>)[];
 }): TrayActiveTaskSummary[] {
@@ -47,7 +48,7 @@ export function selectLocalDaemonTrayTasks(options: {
   }
   if (localRuntimeProviders.size === 0) return [];
 
-  const agentNames = new Map(agents.map((a) => [a.id, a.name]));
+  const agentMap = new Map(agents.map((a) => [a.id, a]));
   const wsPaths = paths.workspace(slug);
   const out: TrayActiveTaskSummary[] = [];
 
@@ -61,7 +62,9 @@ export function selectLocalDaemonTrayTasks(options: {
     }
     if (!localRuntimeProviders.has(task.runtime_id)) continue;
 
-    const agentName = agentNames.get(task.agent_id) ?? "Agent";
+    const agent = agentMap.get(task.agent_id);
+    const agentName = agent?.name ?? "Agent";
+    const agentAvatarUrl = agent?.avatar_url?.trim() || undefined;
     const provider = localRuntimeProviders.get(task.runtime_id);
     const identifier = task.issue_identifier || undefined;
 
@@ -95,6 +98,7 @@ export function selectLocalDaemonTrayTasks(options: {
     out.push({
       taskId: task.id,
       agentName,
+      ...(agentAvatarUrl ? { agentAvatarUrl } : {}),
       title,
       ...(identifier ? { identifier } : {}),
       workspaceSlug: slug,

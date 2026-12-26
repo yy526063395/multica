@@ -1720,7 +1720,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "Mises à jour"
+      "updates": "Mises à jour",
+      "dynamic_island": "Dynamic Island"
     },
     "tab_bar": {
       "pin": "Épingler l'onglet",
@@ -1914,7 +1915,8 @@
       "save_failed": "Impossible d’enregistrer le paramètre Dynamic Island.",
       "kind": {
         "needs_attention": "Action requise",
-        "completed": "Terminé"
+        "completed": "Terminé",
+        "running": "En cours"
       },
       "reasons": {
         "question": "En attente de votre réponse",
@@ -1941,7 +1943,44 @@
         "dismiss": "Fermer le rappel",
         "dismiss_all": "Tout effacer",
         "previous": "Rappel précédent",
-        "next": "Rappel suivant"
+        "next": "Rappel suivant",
+        "open_app": "Ouvrir Multica",
+        "open_task": "Ouvrir la tâche"
+      },
+      "idle": {
+        "status": "Prêt",
+        "title": "Tout est à jour",
+        "description": "Les nouvelles alertes et tâches terminées s’afficheront ici."
+      },
+      "filters": {
+        "all": "Tout",
+        "attention": "En attente",
+        "running": "En cours"
+      },
+      "summary": {
+        "running_count": "{{count}} en cours",
+        "attention_count": "{{count}} en attente",
+        "completed_count": "{{count}} terminées"
+      },
+      "animation": {
+        "title": "Animation des icônes de statut",
+        "description": "Style d’animation des icônes de statut actif dans l’îlot dynamique.",
+        "fade": "Fondu",
+        "spin": "Rotation",
+        "none": "Aucune"
+      },
+      "watched_views": {
+        "title": "Statuts suivis",
+        "description": "Choisissez les statuts affichés en icône et compteur lorsque l’îlot est replié."
+      },
+      "views": {
+        "all_issues": "Toutes les tâches",
+        "my_work": "Mon travail",
+        "working": "En cours",
+        "pending_review": "À relire",
+        "in_review": "En révision",
+        "subscribed": "Abonné",
+        "completed": "Terminées"
       }
     }
   },

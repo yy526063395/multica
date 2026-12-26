@@ -334,6 +334,10 @@ type terminalTaskReport struct {
 	// run on the issue or chat can select it again, however many clean rows
 	// still reference it.
 	retiredSessionID string
+	// noCodeChanges is true when an issue task finished inside a confirmed git
+	// repository with zero file modifications, allowing the server to move the
+	// issue directly to done instead of pending_review.
+	noCodeChanges bool
 }
 
 type terminalReportSendFunc func(context.Context, terminalTaskReport, []time.Duration) error
@@ -7000,6 +7004,7 @@ func (d *Daemon) handleTaskWithPendingEnvMark(ctx context.Context, task Task, sl
 		}
 	}()
 
+	startGitHead := captureGitHead(runCtx, task.PriorWorkDir)
 	cleanupEvidence := &processCleanupEvidence{}
 	result, err := d.runner.run(withProcessCleanupEvidence(withTaskSlotLease(runCtx, slot), cleanupEvidence), task, provider, slot.index, taskLog)
 	// The run is over. The pre-completion status check below covers the rest
@@ -7131,7 +7136,18 @@ func (d *Daemon) handleTaskWithPendingEnvMark(ctx context.Context, task Task, sl
 		terminalSummaryPhase = "cancelled"
 	}
 
-	d.reportTaskResult(ctx, task.ID, result, taskLog)
+	noCodeChanges := false
+	if result.Status == "completed" && task.IssueID != "" {
+		checkDir := result.WorkDir
+		if checkDir == "" {
+			checkDir = result.DurableWorkDir
+		}
+		if checkDir == "" {
+			checkDir = task.PriorWorkDir
+		}
+		noCodeChanges = detectNoGitCodeChanges(finalCtx, checkDir, startGitHead, result.BranchName)
+	}
+	d.reportTaskResultWithNoCodeChanges(ctx, task.ID, result, noCodeChanges, taskLog)
 
 	// Write GC metadata after the task finishes so the periodic GC loop
 	// can look up the parent record (issue / chat session / autopilot run /
@@ -7575,9 +7591,13 @@ func (d *Daemon) acquireLocalDirectoryLockIfNeeded(ctx context.Context, task Tas
 // the next chat turn to resume there rather than start over and "forget"
 // the conversation.
 func (d *Daemon) reportTaskResult(ctx context.Context, taskID string, result TaskResult, taskLog *slog.Logger) {
+	d.reportTaskResultWithNoCodeChanges(ctx, taskID, result, false, taskLog)
+}
+
+func (d *Daemon) reportTaskResultWithNoCodeChanges(ctx context.Context, taskID string, result TaskResult, noCodeChanges bool, taskLog *slog.Logger) {
 	switch result.Status {
 	case "completed":
-		taskLog.Info("task completed", "status", result.Status)
+		taskLog.Info("task completed", "status", result.Status, "no_code_changes", noCodeChanges)
 		err := d.reportTerminalTask(ctx, terminalTaskReport{
 			kind:                  terminalTaskReportComplete,
 			taskID:                taskID,
@@ -7588,6 +7608,7 @@ func (d *Daemon) reportTaskResult(ctx context.Context, taskID string, result Tas
 			durableWorkDir:        result.DurableWorkDir,
 			sessionRolloutMissing: result.SessionRolloutMissing,
 			retiredSessionID:      result.RetiredSessionID,
+			noCodeChanges:         noCodeChanges,
 		})
 		if err == nil {
 			return
@@ -7733,7 +7754,7 @@ func (d *Daemon) sendTerminalTaskReport(ctx context.Context, report terminalTask
 	}
 	switch report.kind {
 	case terminalTaskReportComplete:
-		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, schedule)
+		return d.client.completeTaskWithRetrySchedule(ctx, report.taskID, report.output, report.branchName, report.sessionID, report.workDir, report.sessionRolloutMissing, report.retiredSessionID, report.durableWorkDir, report.noCodeChanges, schedule)
 	case terminalTaskReportFail:
 		return d.client.failTaskWithRetrySchedule(ctx, report, schedule)
 	default:

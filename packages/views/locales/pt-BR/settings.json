@@ -1720,7 +1720,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "Atualizações"
+      "updates": "Atualizações",
+      "dynamic_island": "Dynamic Island"
     },
     "tab_bar": {
       "pin": "Fixar aba",
@@ -1914,7 +1915,8 @@
       "save_failed": "Não foi possível salvar a configuração da Dynamic Island.",
       "kind": {
         "needs_attention": "Precisa de atenção",
-        "completed": "Concluído"
+        "completed": "Concluído",
+        "running": "Em execução"
       },
       "reasons": {
         "question": "Aguardando sua resposta",
@@ -1941,7 +1943,44 @@
         "dismiss": "Dispensar lembrete",
         "dismiss_all": "Limpar tudo",
         "previous": "Lembrete anterior",
-        "next": "Próximo lembrete"
+        "next": "Próximo lembrete",
+        "open_app": "Abrir Multica",
+        "open_task": "Abrir tarefa"
+      },
+      "idle": {
+        "status": "Pronto",
+        "title": "Tudo em dia",
+        "description": "Novos alertas e tarefas concluídas aparecerão aqui."
+      },
+      "filters": {
+        "all": "Tudo",
+        "attention": "Pendentes",
+        "running": "Em execução"
+      },
+      "summary": {
+        "running_count": "{{count}} em execução",
+        "attention_count": "{{count}} pendentes",
+        "completed_count": "{{count}} concluídas"
+      },
+      "animation": {
+        "title": "Animação dos ícones de status",
+        "description": "Estilo de animação para os ícones de status ativo na ilha dinâmica.",
+        "fade": "Esmaecer",
+        "spin": "Rotação",
+        "none": "Nenhuma"
+      },
+      "watched_views": {
+        "title": "Status monitorados",
+        "description": "Escolha quais status exibem ícone e contador no modo recolhido."
+      },
+      "views": {
+        "all_issues": "Todas as tarefas",
+        "my_work": "Meu trabalho",
+        "working": "Em execução",
+        "pending_review": "Pendente de revisão",
+        "in_review": "Em revisão",
+        "subscribed": "Inscritas",
+        "completed": "Concluídas"
       }
     }
   },

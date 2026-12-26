@@ -1720,7 +1720,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "Updates"
+      "updates": "Updates",
+      "dynamic_island": "Dynamic Island"
     },
     "tab_bar": {
       "pin": "Pin tab",
@@ -1914,7 +1915,8 @@
       "save_failed": "Could not save Dynamic Island setting.",
       "kind": {
         "needs_attention": "Needs attention",
-        "completed": "Completed"
+        "completed": "Completed",
+        "running": "Running"
       },
       "reasons": {
         "question": "Waiting for your answer",
@@ -1941,7 +1943,44 @@
         "dismiss": "Dismiss reminder",
         "dismiss_all": "Clear all",
         "previous": "Previous reminder",
-        "next": "Next reminder"
+        "next": "Next reminder",
+        "open_app": "Open Multica",
+        "open_task": "Open task"
+      },
+      "idle": {
+        "status": "Ready",
+        "title": "All caught up",
+        "description": "New alerts and task completions will appear here."
+      },
+      "filters": {
+        "all": "All",
+        "attention": "Pending",
+        "running": "Running"
+      },
+      "summary": {
+        "running_count": "{{count}} running",
+        "attention_count": "{{count}} pending",
+        "completed_count": "{{count}} done"
+      },
+      "animation": {
+        "title": "Active status animation",
+        "description": "Animation style for active workflow status icons in the Dynamic Island.",
+        "fade": "Fade",
+        "spin": "Spin",
+        "none": "None"
+      },
+      "watched_views": {
+        "title": "Watched workflow statuses",
+        "description": "Choose which workflow statuses show icon + count in the collapsed Dynamic Island."
+      },
+      "views": {
+        "all_issues": "All issues",
+        "my_work": "My work",
+        "working": "Running",
+        "pending_review": "Pending review",
+        "in_review": "In review",
+        "subscribed": "Subscribed",
+        "completed": "Completed"
       }
     }
   },

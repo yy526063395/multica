@@ -59,6 +59,7 @@ type persistedTerminalTaskReport struct {
 	ProcessCleanupCheck   bool      `json:"process_cleanup_check,omitempty"`
 	SessionRolloutMissing bool      `json:"session_rollout_missing,omitempty"`
 	RetiredSessionID      string    `json:"retired_session_id,omitempty"`
+	NoCodeChanges         bool      `json:"no_code_changes,omitempty"`
 
 	PermanentRejectionCount   int        `json:"permanent_rejection_count,omitempty"`
 	FirstPermanentRejectionAt *time.Time `json:"first_permanent_rejection_at,omitempty"`
@@ -152,6 +153,7 @@ func persistedTerminalReport(report terminalTaskReport, createdAt time.Time) (pe
 		ProcessCleanupCheck:   report.processCleanupCheck,
 		SessionRolloutMissing: report.sessionRolloutMissing,
 		RetiredSessionID:      report.retiredSessionID,
+		NoCodeChanges:         report.noCodeChanges,
 	}, nil
 }
 
@@ -185,6 +187,7 @@ func (record persistedTerminalTaskReport) terminalReport() (terminalTaskReport, 
 		processCleanupCheck:   record.ProcessCleanupCheck,
 		sessionRolloutMissing: record.SessionRolloutMissing,
 		retiredSessionID:      record.RetiredSessionID,
+		noCodeChanges:         record.NoCodeChanges,
 	}, nil
 }
 

@@ -5935,6 +5935,10 @@ type TaskCompleteRequest struct {
 	// to report" — this says "never hand this id to a later run". Older
 	// daemons omit it, which is exactly the pre-fix behaviour.
 	RetiredSessionID string `json:"retired_session_id,omitempty"`
+	// NoCodeChanges: true when the daemon confirmed the task ran inside a git
+	// repository and modified no files. The server transitions active issue
+	// statuses directly to "done" instead of leaving them waiting for review.
+	NoCodeChanges bool `json:"no_code_changes,omitempty"`
 }
 
 // sanitizeTaskCompleteRequest / sanitizeTaskFailRequest scrub every
@@ -6045,6 +6049,9 @@ func (h *Handler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.emitIssueExecutedOnFirstCompletion(r, task)
+	if req.NoCodeChanges && task != nil && task.IssueID.Valid {
+		h.autoCompleteIssueIfNoCodeChanges(r.Context(), task.IssueID, workspaceID)
+	}
 
 	// MUL-4195: guarantee at-least-once processing. If a member posted a
 	// deliberate comment while this run was executing (or one was merged into
@@ -6069,6 +6076,75 @@ func (h *Handler) CompleteTask(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info("task completed", "task_id", taskID, "agent_id", uuidToString(task.AgentID))
 	writeJSON(w, http.StatusOK, taskToResponse(*task, workspaceID))
+}
+
+func (h *Handler) autoCompleteIssueIfNoCodeChanges(ctx context.Context, issueID pgtype.UUID, workspaceID string) {
+	issue, err := h.Queries.GetIssue(ctx, issueID)
+	if err != nil {
+		if !isNotFound(err) {
+			slog.Warn("no-code-changes auto-complete: load issue failed", "issue_id", uuidToString(issueID), "error", err)
+		}
+		return
+	}
+	switch issue.Status {
+	case "todo", "in_progress", "in_review", service.PendingReviewStatusKey:
+	default:
+		return
+	}
+	tx, err := h.beginWakeupWrite(ctx)
+	if err != nil {
+		slog.Warn("no-code-changes auto-complete: begin tx failed", "issue_id", uuidToString(issueID), "error", err)
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	qtx := h.Queries.WithTx(tx)
+	// MoveIssueFromPullRequests only fires for issues that already have a
+	// linked pull request, so it can never close a no-code-changes issue.
+	// Re-read inside the transaction and write the status directly instead,
+	// guarding against a concurrent move out of the active statuses.
+	current, err := qtx.GetIssue(ctx, issueID)
+	if err != nil {
+		return
+	}
+	switch current.Status {
+	case "todo", "in_progress", "in_review", service.PendingReviewStatusKey:
+	default:
+		return
+	}
+	issue = current
+	updated, err := qtx.UpdateIssueStatus(ctx, db.UpdateIssueStatusParams{
+		ID:          issue.ID,
+		Status:      "done",
+		WorkspaceID: issue.WorkspaceID,
+	})
+	var cancelledWakeups []db.AgentTaskQueue
+	if err == nil {
+		cancelledWakeups, err = service.StopClosedIssueWakeups(ctx, qtx, updated)
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err != nil {
+		slog.Warn("no-code-changes auto-complete: status write failed", "issue_id", uuidToString(issueID), "error", err)
+		return
+	}
+	h.broadcastCancelledWakeups(ctx, updated.WorkspaceID, cancelledWakeups)
+	if updated.ParentIssueID.Valid {
+		h.processChildEvents(ctx, updated.ParentIssueID)
+	}
+	prefix := h.getIssuePrefix(ctx, issue.WorkspaceID)
+	resp := issueToResponse(updated, prefix)
+	h.fillStatusCategory(ctx, updated.WorkspaceID, projectaccess.Hidden{}, &resp)
+	h.publish(protocol.EventIssueUpdated, workspaceID, "system", "", map[string]any{
+		"issue":                      resp,
+		"status_changed":             true,
+		"prev_status":                issue.Status,
+		"creator_type":               issue.CreatorType,
+		"creator_id":                 uuidToString(issue.CreatorID),
+		"source":                     "no_code_changes",
+		"duplicate_of_issue_id":      liveDuplicateMark(updated.Status, updated.DuplicateOfIssueID),
+		"prev_duplicate_of_issue_id": liveDuplicateMark(issue.Status, issue.DuplicateOfIssueID),
+	})
 }
 
 // emitIssueExecutedOnFirstCompletion atomically flips issue.first_executed_at

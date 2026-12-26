@@ -1708,7 +1708,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "更新"
+      "updates": "更新",
+      "dynamic_island": "靈動島"
     },
     "tab_bar": {
       "pin": "固定標籤頁",
@@ -1898,7 +1899,8 @@
       "save_failed": "無法儲存桌面靈動島設定。",
       "kind": {
         "needs_attention": "需要介入",
-        "completed": "需求完成"
+        "completed": "需求完成",
+        "running": "執行中"
       },
       "reasons": {
         "question": "智慧體提問，等待回覆",
@@ -1925,7 +1927,44 @@
         "dismiss": "關閉提醒",
         "dismiss_all": "全部清除",
         "previous": "上一則提醒",
-        "next": "下一則提醒"
+        "next": "下一則提醒",
+        "open_app": "開啟 Multica",
+        "open_task": "檢視任務"
+      },
+      "idle": {
+        "status": "就緒",
+        "title": "目前沒有待處理任務",
+        "description": "有需要你介入或完成的任務時，會在這裡即時提醒。"
+      },
+      "filters": {
+        "all": "全部",
+        "attention": "待處理",
+        "running": "執行中"
+      },
+      "summary": {
+        "running_count": "{{count}} 執行中",
+        "attention_count": "{{count}} 待處理",
+        "completed_count": "{{count}} 已完成"
+      },
+      "animation": {
+        "title": "狀態圖示動效",
+        "description": "設定靈動島中執行態工作流狀態圖示的動畫效果。",
+        "fade": "虛化",
+        "spin": "旋轉",
+        "none": "無"
+      },
+      "watched_views": {
+        "title": "監聽工作流狀態",
+        "description": "選擇要在靈動島收合狀態顯示圖示與數量的工作流狀態（可多選）。"
+      },
+      "views": {
+        "all_issues": "全部任務",
+        "my_work": "我的工作",
+        "working": "執行中",
+        "pending_review": "待審核",
+        "in_review": "待驗收",
+        "subscribed": "已訂閱",
+        "completed": "已完成"
       }
     }
   },

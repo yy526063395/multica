@@ -49,7 +49,9 @@ import type {
   DynamicIslandAlertPayload,
   DynamicIslandKind,
   DynamicIslandPreferences,
+  DynamicIslandPreferencesUpdate,
   DynamicIslandSnapshot,
+  DynamicIslandViewCountsPayload,
 } from "../shared/dynamic-island";
 import type {
   VoiceHistoryAudio,
@@ -137,6 +139,12 @@ interface DesktopAPI {
     sendAction: (action: DynamicIslandAction) => void;
     getPreferences: () => Promise<DynamicIslandPreferences>;
     setEnabled: (enabled: boolean) => Promise<DynamicIslandPreferences>;
+    setPreferences?: (
+      update: DynamicIslandPreferencesUpdate,
+    ) => Promise<DynamicIslandPreferences>;
+    reportViewCounts?: (
+      payload: Record<string, number> | DynamicIslandViewCountsPayload,
+    ) => void;
     preview: (kind: DynamicIslandKind) => Promise<void>;
   };
   getWindowForeground: () => Promise<boolean>;

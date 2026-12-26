@@ -71,6 +71,7 @@ import type { DaemonStatus } from "../../../shared/daemon-types";
 import type { TrayActiveTaskSummary } from "../../../shared/daemon-tray";
 import { DaemonPanel } from "./daemon-panel";
 import { selectLocalDaemonTrayTasks } from "./tray-active-tasks";
+import { DynamicIslandViewCountsBridge } from "./dynamic-island-view-counts";
 import { TabBar } from "./tab-bar";
 import { TabContent } from "./tab-content";
 import { WindowOverlay } from "./window-overlay";
@@ -544,6 +545,21 @@ function DesktopTrayTasksBridge({ slug }: { slug: string }) {
   const { data: snapshot = [] } = useQuery({
     ...agentTaskSnapshotOptions(wsId),
     enabled: Boolean(wsId),
+    // Keep live task status fresh while the main window is unfocused/minimized
+    // and the user is looking at the always-on-top Dynamic Island.
+    refetchInterval: (query) => {
+      const rows = query.state.data;
+      const hasActive =
+        Array.isArray(rows) &&
+        rows.some(
+          (task) =>
+            task.status === "running" ||
+            task.status === "dispatched" ||
+            task.status === "waiting_local_directory",
+        );
+      return hasActive ? 3_000 : 15_000;
+    },
+    refetchIntervalInBackground: true,
   });
   const { data: agents = [] } = useQuery({
     ...agentListOptions(wsId),
@@ -708,6 +724,7 @@ export function DesktopShell() {
                     />
                   )}
                   {slug && <DesktopTrayTasksBridge slug={slug} />}
+                  {slug && <DynamicIslandViewCountsBridge />}
                   {/* Keep one stable tree around MainCanvas/TabContent so
                       toggling v1 <-> classic only swaps surrounding chrome
                       without unmounting the active page or dropping drafts. */}

@@ -704,8 +704,24 @@ export async function handleInboxNew(
   const slug = await resolveInboxSourceSlug(qc, sourceWsId);
   // Desktop Dynamic Island has its own independent toggle in Settings →
   // Notifications so users can mute OS banners while keeping Dynamic Island
-  // alerts active (no-op on web).
-  notifyDynamicIslandFromInbox(item, slug ?? "");
+  // alerts active (no-op on web). Attach handling agent avatar from warm cache.
+  let islandActor:
+    | { name?: string; avatarUrl?: string | null; type?: "agent" | "member" | "system" }
+    | undefined;
+  if (sourceWsId && item.actor_type === "agent" && item.actor_id) {
+    const cachedAgents = qc.getQueryData<
+      Array<{ id: string; name: string; avatar_url?: string | null }>
+    >(workspaceKeys.agents(sourceWsId));
+    const matched = cachedAgents?.find((a) => a.id === item.actor_id);
+    if (matched) {
+      islandActor = {
+        name: matched.name,
+        avatarUrl: matched.avatar_url ?? null,
+        type: "agent",
+      };
+    }
+  }
+  notifyDynamicIslandFromInbox(item, slug ?? "", islandActor);
   // Respect the SOURCE workspace's system-notification preference. Keying the
   // query on `sourceWsId` is not enough: the request resolves its workspace
   // from the `X-Workspace-Slug` header, which follows the ACTIVE workspace —

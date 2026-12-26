@@ -6,10 +6,12 @@ import {
   type ExtraSettingsTab,
 } from "@multica/views/settings";
 import { DaemonSettingsTab } from "../components/daemon-settings-tab";
+import { DynamicIslandSettingsTab } from "../components/dynamic-island-settings-tab";
 import { StorageSettingsTab } from "../components/storage-settings-tab";
 import { UpdatesSettingsTab } from "../components/updates-settings-tab";
 
 const DESKTOP_TAB_CONTENT: Record<DesktopSettingsTabValue, ReactNode> = {
+  "dynamic-island": <DynamicIslandSettingsTab />,
   daemon: <DaemonSettingsTab />,
   storage: <StorageSettingsTab />,
   updates: <UpdatesSettingsTab />,

@@ -1744,7 +1744,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "Обновления"
+      "updates": "Обновления",
+      "dynamic_island": "Dynamic Island"
     },
     "tab_bar": {
       "pin": "Закрепить вкладку",
@@ -1946,7 +1947,8 @@
       "save_failed": "Не удалось сохранить настройку Dynamic Island.",
       "kind": {
         "needs_attention": "Нужно участие",
-        "completed": "Завершено"
+        "completed": "Завершено",
+        "running": "Выполняется"
       },
       "reasons": {
         "question": "Ожидает вашего ответа",
@@ -1973,7 +1975,44 @@
         "dismiss": "Скрыть напоминание",
         "dismiss_all": "Очистить все",
         "previous": "Предыдущее напоминание",
-        "next": "Следующее напоминание"
+        "next": "Следующее напоминание",
+        "open_app": "Открыть Multica",
+        "open_task": "Открыть задачу"
+      },
+      "idle": {
+        "status": "Готово",
+        "title": "Нет новых уведомлений",
+        "description": "Новые запросы и завершённые задачи появятся здесь."
+      },
+      "filters": {
+        "all": "Все",
+        "attention": "Ожидают",
+        "running": "Выполняется"
+      },
+      "summary": {
+        "running_count": "{{count}} выполняется",
+        "attention_count": "{{count}} ожидают",
+        "completed_count": "{{count}} готово"
+      },
+      "animation": {
+        "title": "Анимация значков статуса",
+        "description": "Стиль анимации активных значков статуса в Dynamic Island.",
+        "fade": "Плавное затухание",
+        "spin": "Вращение",
+        "none": "Нет"
+      },
+      "watched_views": {
+        "title": "Отслеживаемые статусы",
+        "description": "Выберите статусы рабочего процесса, отображаемые значком и числом."
+      },
+      "views": {
+        "all_issues": "Все задачи",
+        "my_work": "Моя работа",
+        "working": "Выполняется",
+        "pending_review": "На проверке",
+        "in_review": "Приёмка",
+        "subscribed": "Подписки",
+        "completed": "Завершённые"
       }
     }
   },

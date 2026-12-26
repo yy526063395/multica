@@ -48,6 +48,9 @@ export interface DynamicIslandAlertPayload {
   itemId: string;
   issueKey: string;
   issueIdentifier?: string;
+  actorName?: string;
+  actorAvatarUrl?: string;
+  actorType?: "agent" | "member" | "system";
   kind: DynamicIslandKind;
   reason: DynamicIslandReason;
   title: string;
@@ -55,8 +58,103 @@ export interface DynamicIslandAlertPayload {
   createdAt: string;
 }
 
+export const DYNAMIC_ISLAND_VIEW_KEYS = [
+  "backlog",
+  "todo",
+  "in_progress",
+  "in_review",
+  "blocked",
+  "pending_review",
+  "done",
+  "cancelled",
+] as const;
+
+export type DynamicIslandViewKey = string;
+
+export const DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS: DynamicIslandViewKey[] = [
+  "in_progress",
+  "done",
+];
+
+export const DYNAMIC_ISLAND_ANIMATION_MODES = ["fade", "spin", "none"] as const;
+
+export type DynamicIslandAnimationMode =
+  (typeof DYNAMIC_ISLAND_ANIMATION_MODES)[number];
+
+export const DEFAULT_DYNAMIC_ISLAND_ANIMATION: DynamicIslandAnimationMode =
+  "fade";
+
+export const DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS: Record<
+  string,
+  DynamicIslandAnimationMode
+> = {
+  in_progress: "fade",
+  in_review: "fade",
+  pending_review: "fade",
+};
+
+export function getDefaultDynamicIslandStatusAnimation(
+  statusKey: string,
+): DynamicIslandAnimationMode {
+  return DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS[statusKey] ?? "none";
+}
+
+export function resolveDynamicIslandStatusAnimation(
+  statusKey: string,
+  statusAnimations?: Record<string, DynamicIslandAnimationMode>,
+  legacyAnimation?: DynamicIslandAnimationMode,
+): DynamicIslandAnimationMode {
+  const configured = statusAnimations?.[statusKey];
+  if (configured === "fade" || configured === "spin" || configured === "none") {
+    return configured;
+  }
+  if (
+    !statusAnimations &&
+    legacyAnimation &&
+    statusKey in DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS
+  ) {
+    return legacyAnimation;
+  }
+  return getDefaultDynamicIslandStatusAnimation(statusKey);
+}
+
+export interface DynamicIslandStatusMeta {
+  key: string;
+  label: string;
+  category: "unstarted" | "started" | "done" | "closed";
+  color?: string;
+  icon?: string;
+}
+
+export interface DynamicIslandIssueItem {
+  issueId: string;
+  identifier?: string;
+  title: string;
+  status: string;
+  workspaceSlug: string;
+  path: string;
+}
+
+export interface DynamicIslandViewCountsPayload {
+  counts: Record<string, number>;
+  statuses?: DynamicIslandStatusMeta[];
+  issues?: DynamicIslandIssueItem[];
+}
+
 export interface DynamicIslandPreferences {
   enabled: boolean;
+  watchedViews: DynamicIslandViewKey[];
+  statusAnimations: Record<string, DynamicIslandAnimationMode>;
+  dismissedIssues?: Record<string, string>;
+  animation?: DynamicIslandAnimationMode;
+}
+
+export interface DynamicIslandPreferencesUpdate {
+  enabled?: boolean;
+  watchedViews?: DynamicIslandViewKey[];
+  statusAnimations?: Record<string, DynamicIslandAnimationMode>;
+  dismissedIssues?: Record<string, string>;
+  animation?: DynamicIslandAnimationMode;
 }
 
 interface DynamicIslandDesktopBridge {
@@ -64,6 +162,12 @@ interface DynamicIslandDesktopBridge {
   dynamicIsland?: {
     getPreferences: () => Promise<DynamicIslandPreferences>;
     setEnabled: (enabled: boolean) => Promise<DynamicIslandPreferences>;
+    setPreferences?: (
+      update: DynamicIslandPreferencesUpdate,
+    ) => Promise<DynamicIslandPreferences>;
+    reportViewCounts?: (
+      payload: Record<string, number> | DynamicIslandViewCountsPayload,
+    ) => void;
     preview: (kind: DynamicIslandKind) => Promise<void>;
   };
 }
@@ -137,9 +241,16 @@ function resolveClassification(
  * Routine updates return null so the island stays quiet unless action or
  * completion genuinely occurred.
  */
+export interface DynamicIslandActorInfo {
+  name?: string;
+  avatarUrl?: string | null;
+  type?: "agent" | "member" | "system";
+}
+
 export function classifyDynamicIslandInboxItem(
   item: InboxItem,
   slug: string,
+  actor?: DynamicIslandActorInfo,
 ): DynamicIslandAlertPayload | null {
   const classification = resolveClassification(item);
   if (!classification) return null;
@@ -157,12 +268,20 @@ export function classifyDynamicIslandInboxItem(
   const issueIdentifier = rawIdentifier
     ? truncateDynamicIslandText(rawIdentifier, DYNAMIC_ISLAND_MAX_IDENTIFIER_LENGTH)
     : undefined;
+  const actorName = actor?.name?.trim()
+    ? truncateDynamicIslandText(actor.name.trim(), 64)
+    : undefined;
+  const actorAvatarUrl = actor?.avatarUrl?.trim() || undefined;
+  const actorType = actor?.type ?? (item.actor_type ?? undefined);
 
   return {
     slug,
     itemId: item.id,
     issueKey: item.issue_id ?? item.id,
     ...(issueIdentifier ? { issueIdentifier } : {}),
+    ...(actorName ? { actorName } : {}),
+    ...(actorAvatarUrl ? { actorAvatarUrl } : {}),
+    ...(actorType ? { actorType } : {}),
     kind: classification.kind,
     reason: classification.reason,
     title,
@@ -178,10 +297,11 @@ export function classifyDynamicIslandInboxItem(
 export function notifyDynamicIslandFromInbox(
   item: InboxItem,
   slug: string,
+  actor?: DynamicIslandActorInfo,
 ): boolean {
   const bridge = getDynamicIslandBridge();
   if (!bridge?.showDynamicIslandAlert) return false;
-  const payload = classifyDynamicIslandInboxItem(item, slug);
+  const payload = classifyDynamicIslandInboxItem(item, slug, actor);
   if (!payload) return false;
   bridge.showDynamicIslandAlert(payload);
   return true;
@@ -191,18 +311,133 @@ export function isDynamicIslandSupported(): boolean {
   return Boolean(getDynamicIslandBridge()?.dynamicIsland);
 }
 
+function normalizeAnimationMode(value: unknown): DynamicIslandAnimationMode {
+  return value === "fade" || value === "spin" || value === "none"
+    ? value
+    : DEFAULT_DYNAMIC_ISLAND_ANIMATION;
+}
+
+function normalizeStatusAnimations(
+  value: unknown,
+  legacyAnimation?: unknown,
+): Record<string, DynamicIslandAnimationMode> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const out: Record<string, DynamicIslandAnimationMode> = {};
+    for (const [key, mode] of Object.entries(value as Record<string, unknown>)) {
+      if (mode === "fade" || mode === "spin" || mode === "none") {
+        out[key] = mode;
+      }
+    }
+    return out;
+  }
+  const fallback = normalizeAnimationMode(legacyAnimation);
+  return {
+    in_progress: fallback,
+    in_review: fallback,
+    pending_review: fallback,
+  };
+}
+
 export async function getDynamicIslandPreferences(): Promise<DynamicIslandPreferences> {
   const api = getDynamicIslandBridge()?.dynamicIsland;
-  if (!api) return { enabled: false };
-  return api.getPreferences();
+  if (!api) {
+    return {
+      enabled: false,
+      watchedViews: [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+      statusAnimations: { ...DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS },
+      animation: DEFAULT_DYNAMIC_ISLAND_ANIMATION,
+    };
+  }
+  const prefs = await api.getPreferences();
+  return {
+    enabled: Boolean(prefs.enabled),
+    watchedViews: Array.isArray(prefs.watchedViews)
+      ? prefs.watchedViews
+      : [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+    statusAnimations: normalizeStatusAnimations(
+      prefs.statusAnimations,
+      prefs.animation,
+    ),
+    animation: normalizeAnimationMode(prefs.animation),
+  };
 }
 
 export async function setDynamicIslandEnabled(
   enabled: boolean,
 ): Promise<DynamicIslandPreferences> {
   const api = getDynamicIslandBridge()?.dynamicIsland;
-  if (!api) return { enabled: false };
+  if (!api) {
+    return {
+      enabled: false,
+      watchedViews: [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+      statusAnimations: { ...DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS },
+      animation: DEFAULT_DYNAMIC_ISLAND_ANIMATION,
+    };
+  }
+  if (api.setPreferences) {
+    return api.setPreferences({ enabled });
+  }
   return api.setEnabled(enabled);
+}
+
+export async function setDynamicIslandWatchedViews(
+  watchedViews: DynamicIslandViewKey[],
+): Promise<DynamicIslandPreferences> {
+  const api = getDynamicIslandBridge()?.dynamicIsland;
+  if (!api) {
+    return {
+      enabled: false,
+      watchedViews: [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+      statusAnimations: { ...DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS },
+      animation: DEFAULT_DYNAMIC_ISLAND_ANIMATION,
+    };
+  }
+  if (api.setPreferences) {
+    return api.setPreferences({ watchedViews });
+  }
+  return api.getPreferences();
+}
+
+export async function setDynamicIslandStatusAnimations(
+  statusAnimations: Record<string, DynamicIslandAnimationMode>,
+): Promise<DynamicIslandPreferences> {
+  const api = getDynamicIslandBridge()?.dynamicIsland;
+  if (!api) {
+    return {
+      enabled: false,
+      watchedViews: [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+      statusAnimations: { ...DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS },
+      animation: DEFAULT_DYNAMIC_ISLAND_ANIMATION,
+    };
+  }
+  if (api.setPreferences) {
+    return api.setPreferences({ statusAnimations });
+  }
+  return api.getPreferences();
+}
+
+export async function setDynamicIslandAnimation(
+  animation: DynamicIslandAnimationMode,
+): Promise<DynamicIslandPreferences> {
+  const api = getDynamicIslandBridge()?.dynamicIsland;
+  if (!api) {
+    return {
+      enabled: false,
+      watchedViews: [...DEFAULT_DYNAMIC_ISLAND_WATCHED_VIEWS],
+      statusAnimations: { ...DEFAULT_DYNAMIC_ISLAND_STATUS_ANIMATIONS },
+      animation: DEFAULT_DYNAMIC_ISLAND_ANIMATION,
+    };
+  }
+  if (api.setPreferences) {
+    return api.setPreferences({ animation });
+  }
+  return api.getPreferences();
+}
+
+export function reportDynamicIslandViewCounts(
+  payload: Record<string, number> | DynamicIslandViewCountsPayload,
+): void {
+  getDynamicIslandBridge()?.dynamicIsland?.reportViewCounts?.(payload);
 }
 
 export async function previewDynamicIslandAlert(

@@ -2,8 +2,12 @@
 import { describe, expect, it } from "vitest";
 import {
   computeDynamicIslandBounds,
+  formatDynamicIslandText,
   parseDynamicIslandAction,
   parseDynamicIslandAlertPayload,
+  parseDynamicIslandPreferencesUpdate,
+  sanitizeDynamicIslandAnimation,
+  sanitizeDynamicIslandViewCounts,
 } from "./dynamic-island";
 
 describe("parseDynamicIslandAlertPayload", () => {
@@ -91,8 +95,15 @@ describe("parseDynamicIslandAction", () => {
       type: "dismiss",
       itemId: "item-1",
     });
+    expect(parseDynamicIslandAction({ type: "open_task", taskId: "task-1" })).toEqual({
+      type: "open_task",
+      taskId: "task-1",
+    });
     expect(parseDynamicIslandAction({ type: "dismiss_all" })).toEqual({
       type: "dismiss_all",
+    });
+    expect(parseDynamicIslandAction({ type: "focus_main" })).toEqual({
+      type: "focus_main",
     });
     expect(parseDynamicIslandAction({ type: "set_expanded", expanded: true })).toEqual({
       type: "set_expanded",
@@ -112,17 +123,24 @@ describe("parseDynamicIslandAction", () => {
 });
 
 describe("computeDynamicIslandBounds", () => {
-  it("centers compact and expanded bounds near the top of the primary work area", () => {
+  it("keeps fixed top-center overlay bounds across modes so native window never resizes", () => {
     const workArea = { x: 0, y: 0, width: 1920, height: 1040 };
     const compact = computeDynamicIslandBounds(workArea, "compact");
     const expanded = computeDynamicIslandBounds(workArea, "expanded");
 
     expect(compact.x).toBe(Math.round((1920 - compact.width) / 2));
-    expect(compact.y).toBe(8);
-    expect(expanded.width).toBeGreaterThan(compact.width);
-    expect(expanded.height).toBeGreaterThan(compact.height);
-    expect(expanded.x).toBe(Math.round((1920 - expanded.width) / 2));
-    expect(expanded.y).toBe(8);
+    expect(compact.y).toBe(0);
+    expect(expanded).toEqual(compact);
+    expect(compact.width).toBeGreaterThanOrEqual(520);
+    expect(compact.height).toBeGreaterThanOrEqual(420);
+  });
+
+  it("strips raw mention URIs and markdown links for display", () => {
+    expect(
+      formatDynamicIslandText(
+        "[@chenzetong](mention://member/0f96a87d-f0ec-48af-86dd-f1ee125b9720) 自动化验证已完成，详情见 [报告](https://example.com)。",
+      ),
+    ).toBe("@chenzetong 自动化验证已完成，详情见 报告。");
   });
 
   it("clamps width when the work area is narrow", () => {
@@ -132,6 +150,58 @@ describe("computeDynamicIslandBounds", () => {
     );
     expect(narrow.width).toBeLessThanOrEqual(320);
     expect(narrow.x).toBeGreaterThanOrEqual(100);
-    expect(narrow.y).toBe(48);
+    expect(narrow.y).toBe(40);
+  });
+});
+
+describe("sanitizeDynamicIslandViewCounts", () => {
+  it("preserves up to 50 issues across all workflow statuses", () => {
+    const statuses = [
+      "backlog",
+      "todo",
+      "in_progress",
+      "in_review",
+      "pending_review",
+      "blocked",
+      "done",
+      "cancelled",
+    ];
+    const issues = Array.from({ length: 60 }, (_, idx) => ({
+      issueId: `iss-${idx}`,
+      identifier: `DION-${idx + 1}`,
+      title: `Task ${idx + 1}`,
+      status: statuses[idx % statuses.length],
+      workspaceSlug: "dione-dhju",
+      path: `/dione-dhju/issues/DION-${idx + 1}`,
+    }));
+
+    const sanitized = sanitizeDynamicIslandViewCounts({
+      counts: { pending_review: 8, in_review: 8, todo: 8 },
+      issues,
+    });
+
+    expect(sanitized).not.toBeNull();
+    expect(sanitized!.issues).toHaveLength(50);
+    expect(sanitized!.issues?.some((i) => i.status === "pending_review")).toBe(true);
+    expect(sanitized!.issues?.some((i) => i.status === "in_review")).toBe(true);
+    expect(sanitized!.issues?.some((i) => i.status === "blocked")).toBe(true);
+  });
+});
+
+describe("dynamic island animation preferences", () => {
+  it("sanitizes and validates animation mode updates", () => {
+    expect(sanitizeDynamicIslandAnimation("fade")).toBe("fade");
+    expect(sanitizeDynamicIslandAnimation("spin")).toBe("spin");
+    expect(sanitizeDynamicIslandAnimation("none")).toBe("none");
+    expect(sanitizeDynamicIslandAnimation("invalid")).toBe("fade");
+    expect(sanitizeDynamicIslandAnimation(undefined)).toBe("fade");
+
+    expect(parseDynamicIslandPreferencesUpdate({ animation: "spin" })).toEqual({
+      animation: "spin",
+    });
+    expect(parseDynamicIslandPreferencesUpdate({ animation: "none" })).toEqual({
+      animation: "none",
+    });
+    expect(parseDynamicIslandPreferencesUpdate({ animation: "bounce" })).toBeNull();
   });
 });

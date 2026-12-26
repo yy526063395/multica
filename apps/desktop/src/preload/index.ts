@@ -135,11 +135,14 @@ import {
   DYNAMIC_ISLAND_PREVIEW_CHANNEL,
   DYNAMIC_ISLAND_PUSH_CHANNEL,
   DYNAMIC_ISLAND_STATE_CHANNEL,
+  DYNAMIC_ISLAND_VIEW_COUNTS_CHANNEL,
   type DynamicIslandAction,
   type DynamicIslandAlertPayload,
   type DynamicIslandKind,
   type DynamicIslandPreferences,
+  type DynamicIslandPreferencesUpdate,
   type DynamicIslandSnapshot,
+  type DynamicIslandViewCountsPayload,
 } from "../shared/dynamic-island";
 
 // Synchronously fetch app metadata from main at preload time so the renderer
@@ -345,7 +348,14 @@ const desktopAPI = {
     getPreferences: (): Promise<DynamicIslandPreferences> =>
       ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_GET_CHANNEL),
     setEnabled: (enabled: boolean): Promise<DynamicIslandPreferences> =>
-      ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_SET_CHANNEL, enabled),
+      ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_SET_CHANNEL, { enabled }),
+    setPreferences: (
+      update: DynamicIslandPreferencesUpdate,
+    ): Promise<DynamicIslandPreferences> =>
+      ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_SET_CHANNEL, update),
+    reportViewCounts: (
+      payload: Record<string, number> | DynamicIslandViewCountsPayload,
+    ) => ipcRenderer.send(DYNAMIC_ISLAND_VIEW_COUNTS_CHANNEL, payload),
     preview: (kind: DynamicIslandKind): Promise<void> =>
       ipcRenderer.invoke(DYNAMIC_ISLAND_PREVIEW_CHANNEL, kind),
   },

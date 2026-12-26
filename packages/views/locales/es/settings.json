@@ -1720,7 +1720,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "Actualizaciones"
+      "updates": "Actualizaciones",
+      "dynamic_island": "Dynamic Island"
     },
     "tab_bar": {
       "pin": "Fijar pestaña",
@@ -1914,7 +1915,8 @@
       "save_failed": "No se pudo guardar la configuración de Dynamic Island.",
       "kind": {
         "needs_attention": "Requiere atención",
-        "completed": "Completado"
+        "completed": "Completado",
+        "running": "En curso"
       },
       "reasons": {
         "question": "Esperando tu respuesta",
@@ -1941,7 +1943,44 @@
         "dismiss": "Descartar aviso",
         "dismiss_all": "Borrar todo",
         "previous": "Aviso anterior",
-        "next": "Aviso siguiente"
+        "next": "Aviso siguiente",
+        "open_app": "Abrir Multica",
+        "open_task": "Abrir tarea"
+      },
+      "idle": {
+        "status": "Listo",
+        "title": "Todo al día",
+        "description": "Las nuevas alertas y tareas completadas aparecerán aquí."
+      },
+      "filters": {
+        "all": "Todo",
+        "attention": "Pendientes",
+        "running": "En curso"
+      },
+      "summary": {
+        "running_count": "{{count}} en curso",
+        "attention_count": "{{count}} pendientes",
+        "completed_count": "{{count}} completadas"
+      },
+      "animation": {
+        "title": "Animación de iconos de estado",
+        "description": "Estilo de animación para los iconos de estado activo en la isla dinámica.",
+        "fade": "Desvanecer",
+        "spin": "Rotación",
+        "none": "Ninguna"
+      },
+      "watched_views": {
+        "title": "Estados de flujo supervisados",
+        "description": "Elige qué estados muestran icono y contador cuando está contraída."
+      },
+      "views": {
+        "all_issues": "Todas las tareas",
+        "my_work": "Mi trabajo",
+        "working": "En curso",
+        "pending_review": "Por revisar",
+        "in_review": "En revisión",
+        "subscribed": "Suscritas",
+        "completed": "Completadas"
       }
     }
   },

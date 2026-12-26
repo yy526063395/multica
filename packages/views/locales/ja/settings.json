@@ -1708,7 +1708,8 @@
   },
   "desktop": {
     "tabs": {
-      "updates": "アップデート"
+      "updates": "アップデート",
+      "dynamic_island": "ダイナミックアイランド"
     },
     "tab_bar": {
       "pin": "タブをピン留め",
@@ -1898,7 +1899,8 @@
       "save_failed": "Dynamic Island の設定を保存できませんでした。",
       "kind": {
         "needs_attention": "対応が必要",
-        "completed": "完了"
+        "completed": "完了",
+        "running": "実行中"
       },
       "reasons": {
         "question": "回答待ち",
@@ -1925,7 +1927,44 @@
         "dismiss": "通知を閉じる",
         "dismiss_all": "すべて消去",
         "previous": "前の通知",
-        "next": "次の通知"
+        "next": "次の通知",
+        "open_app": "Multica を開く",
+        "open_task": "タスクを開く"
+      },
+      "idle": {
+        "status": "待機中",
+        "title": "未対応の通知はありません",
+        "description": "確認が必要な項目や完了通知がここに表示されます。"
+      },
+      "filters": {
+        "all": "すべて",
+        "attention": "要対応",
+        "running": "実行中"
+      },
+      "summary": {
+        "running_count": "{{count}} 件実行中",
+        "attention_count": "{{count}} 件要対応",
+        "completed_count": "{{count}} 件完了"
+      },
+      "animation": {
+        "title": "ステータスアイコンのアニメーション",
+        "description": "Dynamic Island 内の進行中ステータスアイコンのアニメーションを設定します。",
+        "fade": "フェード",
+        "spin": "回転",
+        "none": "なし"
+      },
+      "watched_views": {
+        "title": "監視するワークフローステータス",
+        "description": "折りたたみ時にアイコンと件数を表示するステータスを選択します（複数選択可）。"
+      },
+      "views": {
+        "all_issues": "すべての課題",
+        "my_work": "マイワーク",
+        "working": "実行中",
+        "pending_review": "レビュー待ち",
+        "in_review": "確認待ち",
+        "subscribed": "購読中",
+        "completed": "完了"
       }
     }
   },

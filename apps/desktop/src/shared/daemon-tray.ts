@@ -15,6 +15,7 @@ const MAX_LABEL_LENGTH = 100;
 export interface TrayActiveTaskSummary {
   taskId: string;
   agentName: string;
+  agentAvatarUrl?: string;
   title: string;
   identifier?: string;
   workspaceSlug: string;
@@ -63,6 +64,10 @@ export function sanitizeTrayActiveTasks(
     const raw = item as Record<string, unknown>;
     const taskId = clampString(raw.taskId, 64);
     const agentName = clampString(raw.agentName, 48);
+    const agentAvatarUrl =
+      typeof raw.agentAvatarUrl === "string" && raw.agentAvatarUrl.trim().length > 0
+        ? raw.agentAvatarUrl.trim().slice(0, 2048)
+        : undefined;
     const title = clampString(raw.title, MAX_LABEL_LENGTH);
     const identifier = clampString(raw.identifier, 32) || undefined;
     const workspaceSlug = parseWorkspaceSlug(raw.workspaceSlug);
@@ -90,6 +95,7 @@ export function sanitizeTrayActiveTasks(
     out.push({
       taskId,
       agentName: agentName || "Agent",
+      ...(agentAvatarUrl ? { agentAvatarUrl } : {}),
       title: title || identifier || "",
       ...(identifier ? { identifier } : {}),
       workspaceSlug,

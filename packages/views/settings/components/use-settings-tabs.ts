@@ -40,7 +40,11 @@ import { localVoiceAPI } from "../../platform/local-voice";
 
 export type SettingsScopeKey = "personal" | "workspace" | "device";
 
-export type DesktopSettingsTabValue = "daemon" | "storage" | "updates";
+export type DesktopSettingsTabValue =
+  | "dynamic-island"
+  | "daemon"
+  | "storage"
+  | "updates";
 
 export interface SettingsTabMeta {
   value: string;
@@ -96,6 +100,11 @@ export function useDesktopDeviceSettingsTabs(): DesktopDeviceSettingsTabMeta[] {
   const { t } = useT("settings");
   return useMemo(
     () => [
+      {
+        value: "dynamic-island",
+        label: t(($) => $.desktop.tabs.dynamic_island),
+        icon: Bell,
+      },
       {
         value: "daemon",
         label: t(($) => $.desktop.daemon.title),

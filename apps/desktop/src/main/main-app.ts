@@ -156,10 +156,13 @@ import {
   DYNAMIC_ISLAND_PREVIEW_CHANNEL,
   DYNAMIC_ISLAND_PUSH_CHANNEL,
   DYNAMIC_ISLAND_STATE_CHANNEL,
+  DYNAMIC_ISLAND_VIEW_COUNTS_CHANNEL,
   DYNAMIC_ISLAND_WINDOW_ARGUMENT,
   parseDynamicIslandAction,
   parseDynamicIslandAlertPayload,
   parseDynamicIslandKind,
+  parseDynamicIslandPreferencesUpdate,
+  sanitizeDynamicIslandViewCounts,
   type DynamicIslandAlertPayload,
   type DynamicIslandSnapshot,
 } from "../shared/dynamic-island";
@@ -292,8 +295,20 @@ function setDynamicIslandMousePassThrough(
   applyDynamicIslandMousePassThrough(window, ignore, process.platform);
 }
 
+function snapshotHasIslandContent(
+  snapshot: DynamicIslandSnapshot | null | undefined,
+): boolean {
+  if (!snapshot) return false;
+  return (
+    snapshot.items.length > 0 ||
+    (snapshot.activeTasks?.length ?? 0) > 0 ||
+    (snapshot.watchedIssues?.length ?? 0) > 0
+  );
+}
+
 function isCursorInsideDynamicIsland(
   mode: DynamicIslandSnapshot["mode"],
+  hasContent = snapshotHasIslandContent(dynamicIslandState?.getSnapshot()),
 ): boolean {
   if (!dynamicIslandWindow || dynamicIslandWindow.isDestroyed()) return false;
   const bounds = computeDynamicIslandBounds(
@@ -304,7 +319,12 @@ function isCursorInsideDynamicIsland(
     screen.getCursorScreenPoint(),
     bounds,
     mode,
+    hasContent,
   );
+}
+
+function shouldShowDynamicIsland(): boolean {
+  return Boolean(dynamicIslandState?.isEnabled()) && !dynamicIslandHiddenForQuit;
 }
 
 function positionDynamicIslandWindow(mode: DynamicIslandSnapshot["mode"]): void {
@@ -388,13 +408,16 @@ function ensureDynamicIslandWindow(): BrowserWindow {
     if (dynamicIslandWindow !== window || window.isDestroyed()) return;
     dynamicIslandWindowReady = true;
     const latest = dynamicIslandState?.getSnapshot();
-    if (!latest || latest.items.length === 0 || dynamicIslandHiddenForQuit) {
+    if (!latest || !shouldShowDynamicIsland()) {
       setDynamicIslandMousePassThrough(window, true);
       window.hide();
       return;
     }
     positionDynamicIslandWindow(latest.mode);
-    setDynamicIslandMousePassThrough(window, true);
+    const pointerInteractive =
+      Boolean(dynamicIslandState?.isHovering()) ||
+      isCursorInsideDynamicIsland(latest.mode, snapshotHasIslandContent(latest));
+    setDynamicIslandMousePassThrough(window, !pointerInteractive);
     window.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, latest);
     window.showInactive();
   });
@@ -413,7 +436,7 @@ function ensureDynamicIslandWindow(): BrowserWindow {
     if (dynamicIslandWindow !== window) return;
     destroyDynamicIslandWindow();
     const latest = dynamicIslandState?.getSnapshot();
-    if (!latest || latest.items.length === 0 || dynamicIslandHiddenForQuit) {
+    if (!latest || !shouldShowDynamicIsland()) {
       return;
     }
     const now = Date.now();
@@ -436,7 +459,7 @@ function ensureDynamicIslandWindow(): BrowserWindow {
 
 function syncDynamicIslandWindow(snapshot: DynamicIslandSnapshot): void {
   if (!desktopInitialized || !app.isReady()) return;
-  if (snapshot.items.length === 0 || dynamicIslandHiddenForQuit) {
+  if (!shouldShowDynamicIsland()) {
     if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
       setDynamicIslandMousePassThrough(dynamicIslandWindow, true);
       dynamicIslandWindow.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, snapshot);
@@ -445,14 +468,14 @@ function syncDynamicIslandWindow(snapshot: DynamicIslandSnapshot): void {
     return;
   }
   const window = ensureDynamicIslandWindow();
-  positionDynamicIslandWindow(snapshot.mode);
   const pointerInteractive =
     Boolean(dynamicIslandState?.isHovering()) ||
-    isCursorInsideDynamicIsland(snapshot.mode);
+    isCursorInsideDynamicIsland(snapshot.mode, snapshotHasIslandContent(snapshot));
   setDynamicIslandMousePassThrough(window, !pointerInteractive);
   if (dynamicIslandWindowReady && !window.isDestroyed()) {
     window.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, snapshot);
     if (!window.isVisible()) {
+      positionDynamicIslandWindow(snapshot.mode);
       window.showInactive();
     }
   }
@@ -894,6 +917,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   const windowId = window.id;
   window.on("closed", () => {
     daemonTrayController?.clearWindowTasks(windowId);
+    dynamicIslandState?.clearActiveTasksForWindow(windowId);
     mainWindows.remove(window);
     authSessionCoordinator.unregisterMainWindow(window);
     mainRendererMessages.release(window, mainWindows.mostRecent());
@@ -1497,6 +1521,7 @@ function startPrimaryInstance(): void {
       const tasks = sanitizeTrayActiveTasks(rawTasks);
       if (!tasks) return;
       daemonTrayController?.setActiveTasksForWindow(window.id, tasks);
+      dynamicIslandState?.setActiveTasksForWindow(window.id, tasks);
     });
 
     nativeTheme.on("updated", syncWindowChromeTheme);
@@ -1504,16 +1529,58 @@ function startPrimaryInstance(): void {
     dynamicIslandPrefsStore = new DynamicIslandPreferencesStore(
       dynamicIslandPrefsFile(),
     );
+    const initialIslandPrefs = dynamicIslandPrefsStore.getCurrent();
     dynamicIslandState = new DynamicIslandStateManager({
-      initialEnabled: dynamicIslandPrefsStore.getCurrent().enabled,
+      initialEnabled: initialIslandPrefs.enabled,
+      initialWatchedViews: initialIslandPrefs.watchedViews,
+      initialStatusAnimations: initialIslandPrefs.statusAnimations,
+      initialDismissedIssues: initialIslandPrefs.dismissedIssues,
+      initialAnimation: initialIslandPrefs.animation,
       isPointerInside: isCursorInsideDynamicIsland,
       onStateChange: syncDynamicIslandWindow,
+      onDismissedIssuesChange: (dismissedIssues) => {
+        void dynamicIslandPrefsStore?.update({ dismissedIssues }).catch(() => {
+          // Non-fatal: keep in-memory state responsive if disk write fails.
+        });
+      },
       onOpenItem: openDynamicIslandItem,
+      onOpenTask: (task) => {
+        if (!task.path || !task.workspaceSlug) {
+          focusOrCreateMainWindow();
+          return;
+        }
+        const target = mainWindows.findByWorkspace(task.workspaceSlug);
+        dispatchToMainRenderer(
+          WORKSPACE_OPEN_PATH_CHANNEL,
+          { path: task.path, navigate: true },
+          target,
+        );
+        const win = target ?? mainWindows.mostRecent();
+        if (win && !win.isDestroyed()) focusWindow(win);
+      },
+      onOpenIssue: (issue) => {
+        if (!issue.path || !issue.workspaceSlug) {
+          focusOrCreateMainWindow();
+          return;
+        }
+        const target = mainWindows.findByWorkspace(issue.workspaceSlug);
+        dispatchToMainRenderer(
+          WORKSPACE_OPEN_PATH_CHANNEL,
+          { path: issue.path, navigate: true },
+          target,
+        );
+        const win = target ?? mainWindows.mostRecent();
+        if (win && !win.isDestroyed()) focusWindow(win);
+      },
+      onFocusMain: () => {
+        const win = ensureMainWindow();
+        if (win) focusWindow(win);
+      },
     });
 
     const repositionIsland = () => {
       const snap = dynamicIslandState?.getSnapshot();
-      if (snap && snap.items.length > 0 && !dynamicIslandHiddenForQuit) {
+      if (snap && shouldShowDynamicIsland()) {
         positionDynamicIslandWindow(snap.mode);
       }
     };
@@ -1568,9 +1635,9 @@ function startPrimaryInstance(): void {
         const latest = dynamicIslandState?.getSnapshot();
         const shouldPassThrough =
           !latest ||
-          latest.items.length === 0 ||
+          !shouldShowDynamicIsland() ||
           (!dynamicIslandState?.isHovering() &&
-            !isCursorInsideDynamicIsland(latest.mode));
+            !isCursorInsideDynamicIsland(latest.mode, snapshotHasIslandContent(latest)));
         setDynamicIslandMousePassThrough(dynamicIslandWindow, shouldPassThrough);
       }
     });
@@ -1584,18 +1651,37 @@ function startPrimaryInstance(): void {
 
     ipcMain.handle(
       DYNAMIC_ISLAND_PREFS_SET_CHANNEL,
-      async (event, rawEnabled: unknown) => {
+      async (event, rawUpdate: unknown) => {
         if (!isAuthorizedMainSession(event.sender) || !dynamicIslandPrefsStore) {
           throw new Error("Unauthorized dynamic island preference update");
         }
-        if (typeof rawEnabled !== "boolean") {
-          throw new Error("Invalid dynamic island enabled value");
+        const update = parseDynamicIslandPreferencesUpdate(rawUpdate);
+        if (!update) {
+          throw new Error("Invalid dynamic island preferences update");
         }
-        const next = await dynamicIslandPrefsStore.setEnabled(rawEnabled);
-        dynamicIslandState?.setEnabled(next.enabled);
+        const next = await dynamicIslandPrefsStore.update(update);
+        if (update.watchedViews !== undefined) {
+          dynamicIslandState?.setWatchedViews(next.watchedViews);
+        }
+        if (update.statusAnimations !== undefined) {
+          dynamicIslandState?.setStatusAnimations(next.statusAnimations);
+        }
+        if (update.animation !== undefined) {
+          dynamicIslandState?.setAnimation(next.animation ?? "fade");
+        }
+        if (update.enabled !== undefined) {
+          dynamicIslandState?.setEnabled(next.enabled);
+        }
         return next;
       },
     );
+
+    ipcMain.on(DYNAMIC_ISLAND_VIEW_COUNTS_CHANNEL, (event, rawCounts: unknown) => {
+      if (!isAuthorizedMainSession(event.sender)) return;
+      const counts = sanitizeDynamicIslandViewCounts(rawCounts);
+      if (!counts) return;
+      dynamicIslandState?.setViewCounts(counts);
+    });
 
     ipcMain.handle(
       DYNAMIC_ISLAND_PREVIEW_CHANNEL,
@@ -1698,6 +1784,9 @@ function startPrimaryInstance(): void {
     });
 
     desktopInitialized = true;
+    // Show the always-present idle island at top center immediately after
+    // desktop initialization completes (syncDynamicIslandWindow no-ops earlier).
+    syncDynamicIslandWindow(dynamicIslandState.getSnapshot());
     for (const saved of loadWindowSession(windowStateFile())) {
       createMainWindow(saved);
     }

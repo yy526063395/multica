@@ -1,4 +1,5 @@
 export {
+  DesktopDynamicIslandSetting,
   SettingsPage,
   useDesktopDeviceSettingsTabs,
 } from "./components";

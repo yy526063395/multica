@@ -99,44 +99,273 @@ html[data-titlebar-overlay="true"] {
 @source "../../../../../packages/ee/**/*.{ts,tsx}";
 @source "./**/*.tsx";
 
-/* Desktop Dynamic Island — Apple HIG obsidian capsule surface, tinted key line,
-   high-contrast ink (>= 9.5:1 on #0A0A0C), and reduced-motion / high-contrast
-   fallbacks. */
+/* Desktop Dynamic Island — faithful CodeIsland notch surface:
+   Pure matte #000000 body flush at y=0, concave inverted-fillet ears,
+   crisp flat vertical accent bars inside dark #0e0e10 cards, tight monospace
+   filter bar, and subtle dashed horizontal dividers. */
 .dynamic-island-surface {
-  --island-bg: #0a0a0c;
-  --island-ink: #f5f5f7;
-  --island-ink-secondary: #b4b4be;
-  --island-keyline-attention: rgba(255, 159, 10, 0.44);
-  --island-keyline-completed: rgba(48, 209, 88, 0.44);
-  --island-attention-accent: #ffb340;
-  --island-attention-pill: rgba(255, 159, 10, 0.16);
-  --island-attention-cta-bg: #ff9f0a;
-  --island-attention-cta-hover: #ffb340;
+  --island-bg: #000000;
+  --island-ink: #f4f4f5;
+  --island-ink-secondary: #8e8e93;
+  --island-ink-muted: #71717a;
+  --island-card-bg: #0d0d10;
+  --island-card-hover: #141418;
+  --island-card-border: rgba(255, 255, 255, 0.055);
+  --island-divider: rgba(255, 255, 255, 0.12);
+  --island-idle-dot: #34d399;
+  --island-idle-pill: rgba(52, 211, 153, 0.16);
+  --island-idle-cta-bg: #18181b;
+  --island-idle-cta-hover: #242429;
+  --island-attention-accent: #fb923c;
+  --island-attention-text: #f59e0b;
+  --island-attention-pill: rgba(245, 158, 11, 0.18);
+  --island-attention-cta-bg: #f59e0b;
+  --island-attention-cta-hover: #fbbf24;
   --island-completed-accent: #4ade80;
-  --island-completed-pill: rgba(48, 209, 88, 0.16);
-  --island-completed-cta-bg: #30d158;
+  --island-completed-pill: rgba(74, 222, 128, 0.16);
+  --island-completed-cta-bg: #22c55e;
   --island-completed-cta-hover: #4ade80;
-  --island-subtle-bg: rgba(255, 255, 255, 0.09);
-  --island-subtle-hover: rgba(255, 255, 255, 0.16);
+  --island-done-accent: #a1a1aa;
+  --island-done-pill: rgba(161, 161, 170, 0.16);
+  --island-subtle-bg: rgba(255, 255, 255, 0.08);
+  --island-subtle-hover: rgba(255, 255, 255, 0.14);
+  --island-chip-bg: #1e1e22;
+  --status-in-progress: oklch(0.79 0.165 80);
+  --status-started: oklch(0.79 0.165 80);
+  position: relative;
+  overflow: visible;
   background-color: var(--island-bg);
   color: var(--island-ink);
+  box-shadow: none;
+}
+
+.dynamic-island-surface[data-mode="compact"] {
+  box-shadow: none;
+}
+
+/* Compact-only hairline semantic indicator; expanded notch stays pure matte black */
+.dynamic-island-surface[data-mode="compact"][data-kind="needs_attention"]::after,
+.dynamic-island-surface[data-mode="compact"][data-kind="running"]::after,
+.dynamic-island-surface[data-mode="compact"][data-kind="completed"]::after {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  border-radius: 9999px;
+  opacity: 0.7;
+}
+
+.dynamic-island-surface[data-mode="compact"][data-kind="needs_attention"]::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 158, 11, 0.8),
+    transparent
+  );
+}
+
+.dynamic-island-surface[data-mode="compact"][data-kind="running"]::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(74, 222, 128, 0.75),
+    transparent
+  );
+}
+
+.dynamic-island-surface[data-mode="compact"][data-kind="completed"]::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(161, 161, 170, 0.6),
+    transparent
+  );
+}
+
+/* Concave inverted-fillet ears at the top-left and top-right corners so the
+   notch melts seamlessly into the physical top screen bezel. */
+.dynamic-island-ear {
+  position: absolute;
+  top: 0;
+  width: var(--ear-size, 14px);
+  height: var(--ear-size, 14px);
+  pointer-events: none;
+}
+
+.dynamic-island-surface[data-mode="expanded"] .dynamic-island-ear {
+  --ear-size: 18px;
+}
+
+.dynamic-island-ear-left {
+  right: 100%;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent calc(var(--ear-size, 14px) - 0.5px),
+    #000000 var(--ear-size, 14px)
+  );
+}
+
+.dynamic-island-ear-right {
+  left: 100%;
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent calc(var(--ear-size, 14px) - 0.5px),
+    #000000 var(--ear-size, 14px)
+  );
+}
+
+.dynamic-island-divider {
+  border-bottom: 1px dashed var(--island-divider);
+}
+
+.dynamic-island-inner-card {
+  background-color: var(--island-card-bg);
+  border: 1px solid var(--island-card-border);
+}
+
+.dynamic-island-session-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--island-card-bg);
+  border: 1px solid var(--island-card-border);
+  transition: background-color 120ms ease;
+}
+
+.dynamic-island-session-card:hover {
+  background-color: var(--island-card-hover);
+}
+
+/* Razor-sharp flat vertical accent bar (4px wide) matching CodeIsland */
+.dynamic-island-accent-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3.5px;
+  pointer-events: none;
+}
+
+.dynamic-island-accent-bar[data-card-kind="needs_attention"] {
+  background-color: #f97316;
+}
+
+.dynamic-island-accent-bar[data-card-kind="running"] {
+  background-color: #4ade80;
+}
+
+.dynamic-island-accent-bar[data-card-kind="completed"] {
+  background-color: #52525b;
+}
+
+.dynamic-island-pill-done {
+  background-color: var(--island-done-pill);
+  color: var(--island-done-accent);
+}
+
+.dynamic-island-chip {
+  background-color: var(--island-chip-bg);
+  color: #a1a1aa;
+}
+
+.dynamic-island-filter-group {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.48),
-    0 2px 8px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: #08080a;
 }
 
-.dynamic-island-surface[data-kind="needs_attention"] {
-  border-color: var(--island-keyline-attention);
+.dynamic-island-filter-pill {
+  color: #71717a;
+  background-color: transparent;
+  letter-spacing: 0.04em;
 }
 
-.dynamic-island-surface[data-kind="completed"] {
-  border-color: var(--island-keyline-completed);
+.dynamic-island-filter-pill:hover {
+  color: #e4e4e7;
+}
+
+.dynamic-island-filter-pill[data-active="true"] {
+  color: #4ade80;
+  background-color: rgba(74, 222, 128, 0.16);
+}
+
+.dynamic-island-header-btn {
+  color: #a1a1aa;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dynamic-island-header-btn:hover {
+  color: #f4f4f5;
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.dynamic-island-header-btn-danger {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.dynamic-island-header-btn-danger:hover {
+  color: #fecaca;
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.dynamic-island-attention-hint {
+  color: #fb923c;
+}
+
+.dynamic-island-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.dynamic-island-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dynamic-island-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dynamic-island-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.dynamic-island-footer {
+  border-top: 1px dashed var(--island-divider);
 }
 
 .dynamic-island-ink-secondary {
   color: var(--island-ink-secondary);
+}
+
+.dynamic-island-ink-muted {
+  color: var(--island-ink-muted);
+}
+
+.dynamic-island-badge-idle {
+  background-color: var(--island-idle-pill);
+  color: var(--island-idle-dot);
+}
+
+.dynamic-island-idle-dot {
+  background-color: var(--island-idle-dot);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+}
+
+.dynamic-island-cta-idle {
+  background-color: var(--island-idle-cta-bg);
+  color: var(--island-ink);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.dynamic-island-cta-idle:hover {
+  background-color: var(--island-idle-cta-hover);
 }
 
 .dynamic-island-badge-attention {
@@ -151,7 +380,7 @@ html[data-titlebar-overlay="true"] {
 
 .dynamic-island-cta-attention {
   background-color: var(--island-attention-cta-bg);
-  color: #0a0a0c;
+  color: #08080a;
 }
 
 .dynamic-island-cta-attention:hover {
@@ -160,7 +389,7 @@ html[data-titlebar-overlay="true"] {
 
 .dynamic-island-cta-completed {
   background-color: var(--island-completed-cta-bg);
-  color: #0a0a0c;
+  color: #08080a;
 }
 
 .dynamic-island-cta-completed:hover {
@@ -192,8 +421,39 @@ html[data-titlebar-overlay="true"] {
     transform: scale(1);
   }
   50% {
-    opacity: 0.4;
-    transform: scale(1.22);
+    opacity: 0.35;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes dynamic-island-idle-breathe {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.52;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes dynamic-island-icon-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes dynamic-island-icon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -201,17 +461,32 @@ html[data-titlebar-overlay="true"] {
   animation: dynamic-island-pulse-ring 2s ease-in-out infinite;
 }
 
+.dynamic-island-breathe {
+  animation: dynamic-island-idle-breathe 3.2s ease-in-out infinite;
+}
+
+.dynamic-island-icon-fade {
+  animation: dynamic-island-icon-fade 1.8s ease-in-out infinite;
+}
+
+.dynamic-island-icon-spin {
+  animation: dynamic-island-icon-spin 2.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dynamic-island-pulse {
+  .dynamic-island-pulse,
+  .dynamic-island-breathe,
+  .dynamic-island-icon-fade,
+  .dynamic-island-icon-spin {
     animation: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  .dynamic-island-surface[data-kind="needs_attention"] {
-    border-color: #ffb340;
-  }
-  .dynamic-island-surface[data-kind="completed"] {
-    border-color: #4ade80;
+  .dynamic-island-surface[data-mode="compact"][data-kind="needs_attention"]::after,
+  .dynamic-island-surface[data-mode="compact"][data-kind="running"]::after,
+  .dynamic-island-surface[data-mode="compact"][data-kind="completed"]::after {
+    height: 2px;
+    opacity: 1;
   }
 }
