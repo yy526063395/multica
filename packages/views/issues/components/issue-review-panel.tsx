@@ -33,10 +33,12 @@ import {
   useRollbackReviewItem,
   useShipReviewItem,
   useStartReviewForIssue,
+  type LayerRunResult,
   type ReviewFinding,
   type ReviewFindingResolution,
   type ReviewFindingSeverity,
   type ReviewItem,
+  type ReviewLayerId,
 } from "@multica/core/reviews";
 import {
   AlertDialog,
@@ -186,7 +188,7 @@ export function IssueHeaderReviewProgressButton({
       )}
       <span>{t(($) => $.detail.review_panel_title)}</span>
       {latestItem && latestItem.round > 1 && (
-        <span className="rounded bg-muted px-1 py-0 text-micro font-mono text-muted-foreground tabular-nums">
+        <span className="rounded-sm bg-muted px-1 py-0 text-micro font-mono text-muted-foreground tabular-nums">
           R{latestItem.round}
         </span>
       )}
@@ -390,10 +392,10 @@ function InlineFindingRow({
 }
 
 function buildRoundLayerResults(
-  layers: { id: string }[],
+  layers: { id: ReviewLayerId }[],
   item: ReviewItem,
   round: number,
-) {
+): LayerRunResult[] {
   if (round === item.round) {
     return item.layerResults;
   }
@@ -704,7 +706,7 @@ export function IssueReviewProgressPanel({
               className="h-7 gap-1 px-2 text-caption text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
-              <span>返回任务详情</span>
+              <span>{t(($) => $.detail.review_back_to_detail)}</span>
             </Button>
           )}
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/12 text-brand">
@@ -802,10 +804,10 @@ export function IssueReviewProgressPanel({
                             : "border-transparent bg-transparent text-muted-foreground hover:bg-surface hover:text-foreground",
                         )}
                       >
-                        <span>第 {r} 轮</span>
+                        <span>{t(($) => $.detail.review_round_label, { round: r })}</span>
                         {r === activeItem.round && (
-                          <span className="rounded bg-brand/15 px-1 text-micro text-brand">
-                            当前
+                          <span className="rounded-sm bg-brand/15 px-1 text-micro text-brand">
+                            {t(($) => $.detail.review_round_current)}
                           </span>
                         )}
                         <span className="font-mono text-micro text-muted-foreground tabular-nums">
@@ -827,7 +829,7 @@ export function IssueReviewProgressPanel({
                           : "border-transparent bg-transparent text-muted-foreground hover:bg-surface hover:text-foreground",
                       )}
                     >
-                      <span>全部轮次</span>
+                      <span>{t(($) => $.detail.review_round_all)}</span>
                       <span className="font-mono text-micro text-muted-foreground tabular-nums">
                         {activeItem.findings.length}
                       </span>
@@ -991,7 +993,7 @@ export function IssueReviewProgressPanel({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-caption font-medium text-foreground">
                       <GitMerge className="size-3.5 text-brand" aria-hidden="true" />
-                      <span>PR 与代码交付明细</span>
+                      <span>{t(($) => $.detail.review_pr_delivery_title)}</span>
                     </div>
                     {activeItem.prUrl ? (
                       <a
@@ -1000,31 +1002,31 @@ export function IssueReviewProgressPanel({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 text-caption font-medium text-brand hover:underline"
                       >
-                        <span>查看合并到 main 的 PR</span>
+                        <span>{t(($) => $.detail.review_view_main_pr)}</span>
                         <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     ) : (
                       <span className="text-micro text-muted-foreground">
-                        {rolloutResult?.summary || "待生成 PR"}
+                        {rolloutResult?.summary || t(($) => $.detail.review_pr_pending)}
                       </span>
                     )}
                   </div>
 
                   {activeItem.summary && (
                     <p className="text-caption text-muted-foreground line-clamp-2">
-                      交付内容：{activeItem.summary}
+                      {t(($) => $.detail.review_delivery_summary, { summary: activeItem.summary })}
                     </p>
                   )}
 
                   {activeItem.changedPaths.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                       <span className="text-micro text-muted-foreground">
-                        变更文件（{activeItem.changedPaths.length}）：
+                        {t(($) => $.detail.review_changed_files, { count: activeItem.changedPaths.length })}
                       </span>
                       {activeItem.changedPaths.slice(0, 8).map((p) => (
                         <span
                           key={p}
-                          className="inline-flex items-center gap-1 rounded border border-border bg-page-canvas px-1.5 py-0.5 font-mono text-micro text-foreground"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-page-canvas px-1.5 py-0.5 font-mono text-micro text-foreground"
                         >
                           <FileCode className="size-3 text-muted-foreground" aria-hidden="true" />
                           <span>{p}</span>
@@ -1032,7 +1034,7 @@ export function IssueReviewProgressPanel({
                       ))}
                       {activeItem.changedPaths.length > 8 && (
                         <span className="text-micro text-muted-foreground">
-                          +{activeItem.changedPaths.length - 8} 个文件
+                          {t(($) => $.detail.review_more_files, { count: activeItem.changedPaths.length - 8 })}
                         </span>
                       )}
                     </div>
@@ -1066,7 +1068,7 @@ export function IssueReviewProgressPanel({
             </>
           ) : (
             <span className="text-caption text-muted-foreground">
-              自动审核通过后将自动提交推送当前分支并生成合并到 main 的 PR
+              {t(($) => $.detail.review_auto_pr_hint)}
             </span>
           )}
         </div>
@@ -1156,7 +1158,7 @@ export function IssueReviewProgressPanel({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-3">
             <div className="min-w-0">
               <div className="text-label font-medium text-foreground">
                 {tReview(($) => $.reviews.rollback_dialog.add_to_eval)}

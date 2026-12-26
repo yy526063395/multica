@@ -140,6 +140,29 @@ import {
   PendingDesktopAuthManager,
   parseDesktopLoginRequest,
 } from "./auth-deep-link";
+import {
+  applyDynamicIslandMousePassThrough,
+  DynamicIslandPreferencesStore,
+  DynamicIslandStateManager,
+  dynamicIslandPreferencesPath,
+  isPointInsideDynamicIslandSurface,
+} from "./dynamic-island";
+import {
+  computeDynamicIslandBounds,
+  DYNAMIC_ISLAND_ACTION_CHANNEL,
+  DYNAMIC_ISLAND_GET_STATE_CHANNEL,
+  DYNAMIC_ISLAND_PREFS_GET_CHANNEL,
+  DYNAMIC_ISLAND_PREFS_SET_CHANNEL,
+  DYNAMIC_ISLAND_PREVIEW_CHANNEL,
+  DYNAMIC_ISLAND_PUSH_CHANNEL,
+  DYNAMIC_ISLAND_STATE_CHANNEL,
+  DYNAMIC_ISLAND_WINDOW_ARGUMENT,
+  parseDynamicIslandAction,
+  parseDynamicIslandAlertPayload,
+  parseDynamicIslandKind,
+  type DynamicIslandAlertPayload,
+  type DynamicIslandSnapshot,
+} from "../shared/dynamic-island";
 import { MainWindowRegistry } from "./main-window-registry";
 import {
   NotificationGate,
@@ -241,6 +264,216 @@ const mainRendererMessages = new MainRendererMessageQueue<BrowserWindow>(
 const unreadBadgeCounts = new Map<BrowserWindow, number>();
 let desktopInitialized = false;
 let authSessionGeneration = 0;
+
+let dynamicIslandWindow: BrowserWindow | null = null;
+let dynamicIslandWindowReady = false;
+let dynamicIslandHiddenForQuit = false;
+let dynamicIslandRecoveryTimestamps: number[] = [];
+let dynamicIslandPrefsStore: DynamicIslandPreferencesStore | null = null;
+let dynamicIslandState: DynamicIslandStateManager | null = null;
+
+function dynamicIslandPrefsFile(): string {
+  return dynamicIslandPreferencesPath(app.getPath("userData"));
+}
+
+function isAuthorizedMainSession(sender: Electron.WebContents): boolean {
+  const sourceWindow = BrowserWindow.fromWebContents(sender);
+  return Boolean(
+    sourceWindow &&
+      mainWindows.has(sourceWindow) &&
+      authSessionCoordinator.hasActiveMainSession(sourceWindow),
+  );
+}
+
+function setDynamicIslandMousePassThrough(
+  window: BrowserWindow | null,
+  ignore: boolean,
+): void {
+  applyDynamicIslandMousePassThrough(window, ignore, process.platform);
+}
+
+function isCursorInsideDynamicIsland(
+  mode: DynamicIslandSnapshot["mode"],
+): boolean {
+  if (!dynamicIslandWindow || dynamicIslandWindow.isDestroyed()) return false;
+  const bounds = computeDynamicIslandBounds(
+    screen.getPrimaryDisplay().workArea,
+    mode,
+  );
+  return isPointInsideDynamicIslandSurface(
+    screen.getCursorScreenPoint(),
+    bounds,
+    mode,
+  );
+}
+
+function positionDynamicIslandWindow(mode: DynamicIslandSnapshot["mode"]): void {
+  if (!dynamicIslandWindow || dynamicIslandWindow.isDestroyed()) return;
+  const bounds = computeDynamicIslandBounds(
+    screen.getPrimaryDisplay().workArea,
+    mode,
+  );
+  dynamicIslandWindow.setBounds(bounds, false);
+}
+
+function destroyDynamicIslandWindow(): void {
+  if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
+    dynamicIslandWindow.destroy();
+  }
+  dynamicIslandWindow = null;
+  dynamicIslandWindowReady = false;
+}
+
+function maybeDestroyDynamicIslandWhenAppIdle(): void {
+  if (process.platform === "darwin") return;
+  if (mainWindows.size === 0 && entityWindows.size === 0) {
+    destroyDynamicIslandWindow();
+  }
+}
+
+function ensureDynamicIslandWindow(): BrowserWindow {
+  if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
+    return dynamicIslandWindow;
+  }
+  const snapshot = dynamicIslandState?.getSnapshot() ?? {
+    items: [],
+    activeIndex: 0,
+    mode: "compact" as const,
+  };
+  const bounds = computeDynamicIslandBounds(
+    screen.getPrimaryDisplay().workArea,
+    snapshot.mode,
+  );
+  const effectiveLocale = getEffectiveLocale();
+  const window = new BrowserWindow({
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: false,
+    show: false,
+    webPreferences: createRendererWebPreferences(
+      join(__dirname, "../preload/index.js"),
+      effectiveLocale,
+      [DYNAMIC_ISLAND_WINDOW_ARGUMENT],
+    ),
+  });
+  window.setAlwaysOnTop(true, process.platform === "darwin" ? "status" : "floating");
+  if (typeof window.setVisibleOnAllWorkspaces === "function") {
+    window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }
+  setDynamicIslandMousePassThrough(window, true);
+  dynamicIslandWindow = window;
+  dynamicIslandWindowReady = false;
+
+  window.on("closed", () => {
+    if (dynamicIslandWindow === window) {
+      dynamicIslandWindow = null;
+      dynamicIslandWindowReady = false;
+    }
+  });
+
+  window.webContents.once("did-finish-load", () => {
+    if (dynamicIslandWindow !== window || window.isDestroyed()) return;
+    dynamicIslandWindowReady = true;
+    const latest = dynamicIslandState?.getSnapshot();
+    if (!latest || latest.items.length === 0 || dynamicIslandHiddenForQuit) {
+      setDynamicIslandMousePassThrough(window, true);
+      window.hide();
+      return;
+    }
+    positionDynamicIslandWindow(latest.mode);
+    setDynamicIslandMousePassThrough(window, true);
+    window.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, latest);
+    window.showInactive();
+  });
+
+  window.webContents.on(
+    "did-fail-load",
+    (_event, errorCode, _errorDescription, _validatedURL, isMainFrame) => {
+      if (!isMainFrame || errorCode === -3) return;
+      if (dynamicIslandWindow === window) {
+        destroyDynamicIslandWindow();
+      }
+    },
+  );
+
+  window.webContents.on("render-process-gone", () => {
+    if (dynamicIslandWindow !== window) return;
+    destroyDynamicIslandWindow();
+    const latest = dynamicIslandState?.getSnapshot();
+    if (!latest || latest.items.length === 0 || dynamicIslandHiddenForQuit) {
+      return;
+    }
+    const now = Date.now();
+    dynamicIslandRecoveryTimestamps = dynamicIslandRecoveryTimestamps.filter(
+      (ts) => now - ts < 10_000,
+    );
+    if (dynamicIslandRecoveryTimestamps.length >= 2) return;
+    dynamicIslandRecoveryTimestamps.push(now);
+    syncDynamicIslandWindow(latest);
+  });
+
+  window.webContents.setWindowOpenHandler((details) => {
+    void openExternalSafely(details.url);
+    return { action: "deny" };
+  });
+
+  loadRenderer(window);
+  return window;
+}
+
+function syncDynamicIslandWindow(snapshot: DynamicIslandSnapshot): void {
+  if (!desktopInitialized || !app.isReady()) return;
+  if (snapshot.items.length === 0 || dynamicIslandHiddenForQuit) {
+    if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
+      setDynamicIslandMousePassThrough(dynamicIslandWindow, true);
+      dynamicIslandWindow.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, snapshot);
+      dynamicIslandWindow.hide();
+    }
+    return;
+  }
+  const window = ensureDynamicIslandWindow();
+  positionDynamicIslandWindow(snapshot.mode);
+  const pointerInteractive =
+    Boolean(dynamicIslandState?.isHovering()) ||
+    isCursorInsideDynamicIsland(snapshot.mode);
+  setDynamicIslandMousePassThrough(window, !pointerInteractive);
+  if (dynamicIslandWindowReady && !window.isDestroyed()) {
+    window.webContents.send(DYNAMIC_ISLAND_STATE_CHANNEL, snapshot);
+    if (!window.isVisible()) {
+      window.showInactive();
+    }
+  }
+}
+
+function openDynamicIslandItem(item: DynamicIslandAlertPayload): void {
+  if (!item.slug) {
+    const win = ensureMainWindow();
+    if (win) focusWindow(win);
+    return;
+  }
+  dispatchToMainRenderer(
+    "inbox:open",
+    {
+      slug: item.slug,
+      itemId: item.itemId,
+      issueKey: item.issueKey,
+    },
+    mainWindows.findByWorkspace(item.slug),
+  );
+}
 let currentThemeMode: ThemeMode = "system";
 let appMenuController: ApplicationMenuController | null = null;
 let daemonTrayController: DaemonTrayController | null = null;
@@ -666,6 +899,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
     mainRendererMessages.release(window, mainWindows.mostRecent());
     if (unreadBadgeCounts.delete(window)) applyUnreadBadge();
     if (mainWindows.size > 0) saveWindowSession();
+    maybeDestroyDynamicIslandWhenAppIdle();
   });
 
   // Strip Origin header from WebSocket upgrade requests so the server's
@@ -829,6 +1063,7 @@ function createEntityWindow(context: EntityWindowContext): void {
   window.on("closed", () => {
     entityWindows.delete(window);
     authSessionCoordinator.unregisterIssueWindow(window);
+    maybeDestroyDynamicIslandWhenAppIdle();
   });
 
   window.on("ready-to-show", () => window.show());
@@ -1204,6 +1439,7 @@ function startPrimaryInstance(): void {
           authSessionGeneration += 1;
           mainRendererMessages.clear("inbox:open");
           mainRendererMessages.clear(APP_MENU_COMMAND_CHANNEL);
+          dynamicIslandState?.clearForSessionReset();
         }
         return;
       }
@@ -1265,6 +1501,113 @@ function startPrimaryInstance(): void {
 
     nativeTheme.on("updated", syncWindowChromeTheme);
 
+    dynamicIslandPrefsStore = new DynamicIslandPreferencesStore(
+      dynamicIslandPrefsFile(),
+    );
+    dynamicIslandState = new DynamicIslandStateManager({
+      initialEnabled: dynamicIslandPrefsStore.getCurrent().enabled,
+      isPointerInside: isCursorInsideDynamicIsland,
+      onStateChange: syncDynamicIslandWindow,
+      onOpenItem: openDynamicIslandItem,
+    });
+
+    const repositionIsland = () => {
+      const snap = dynamicIslandState?.getSnapshot();
+      if (snap && snap.items.length > 0 && !dynamicIslandHiddenForQuit) {
+        positionDynamicIslandWindow(snap.mode);
+      }
+    };
+    screen.on("display-metrics-changed", repositionIsland);
+    screen.on("display-added", repositionIsland);
+    screen.on("display-removed", repositionIsland);
+
+    ipcMain.on(DYNAMIC_ISLAND_PUSH_CHANNEL, (event, value: unknown) => {
+      const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+      if (!sourceWindow) return;
+      if (mainWindows.has(sourceWindow)) {
+        if (!authSessionCoordinator.hasActiveMainSession(sourceWindow)) return;
+      } else if (
+        !entityWindows.has(sourceWindow) ||
+        !authSessionCoordinator.isCurrentIssueSession(sourceWindow)
+      ) {
+        return;
+      }
+      const payload = parseDynamicIslandAlertPayload(value);
+      if (!payload) return;
+      dynamicIslandState?.push(payload);
+    });
+
+    ipcMain.handle(DYNAMIC_ISLAND_GET_STATE_CHANNEL, (event) => {
+      const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+      if (!sourceWindow || sourceWindow !== dynamicIslandWindow) {
+        return {
+          items: [],
+          activeIndex: 0,
+          mode: "compact" as const,
+        };
+      }
+      return (
+        dynamicIslandState?.getSnapshot() ?? {
+          items: [],
+          activeIndex: 0,
+          mode: "compact" as const,
+        }
+      );
+    });
+
+    ipcMain.on(DYNAMIC_ISLAND_ACTION_CHANNEL, (event, value: unknown) => {
+      const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+      if (!sourceWindow || sourceWindow !== dynamicIslandWindow) return;
+      const action = parseDynamicIslandAction(value);
+      if (!action) return;
+      if (action.type === "set_hover") {
+        setDynamicIslandMousePassThrough(dynamicIslandWindow, !action.hovering);
+      }
+      dynamicIslandState?.handleAction(action);
+      if (action.type !== "set_hover") {
+        const latest = dynamicIslandState?.getSnapshot();
+        const shouldPassThrough =
+          !latest ||
+          latest.items.length === 0 ||
+          (!dynamicIslandState?.isHovering() &&
+            !isCursorInsideDynamicIsland(latest.mode));
+        setDynamicIslandMousePassThrough(dynamicIslandWindow, shouldPassThrough);
+      }
+    });
+
+    ipcMain.handle(DYNAMIC_ISLAND_PREFS_GET_CHANNEL, (event) => {
+      if (!isAuthorizedMainSession(event.sender) || !dynamicIslandPrefsStore) {
+        throw new Error("Unauthorized dynamic island preferences access");
+      }
+      return dynamicIslandPrefsStore.getCurrent();
+    });
+
+    ipcMain.handle(
+      DYNAMIC_ISLAND_PREFS_SET_CHANNEL,
+      async (event, rawEnabled: unknown) => {
+        if (!isAuthorizedMainSession(event.sender) || !dynamicIslandPrefsStore) {
+          throw new Error("Unauthorized dynamic island preference update");
+        }
+        if (typeof rawEnabled !== "boolean") {
+          throw new Error("Invalid dynamic island enabled value");
+        }
+        const next = await dynamicIslandPrefsStore.setEnabled(rawEnabled);
+        dynamicIslandState?.setEnabled(next.enabled);
+        return next;
+      },
+    );
+
+    ipcMain.handle(
+      DYNAMIC_ISLAND_PREVIEW_CHANNEL,
+      (event, rawKind: unknown) => {
+        if (!isAuthorizedMainSession(event.sender)) return;
+        const kind = parseDynamicIslandKind(rawKind);
+        if (!kind || !dynamicIslandState) return;
+        if (!dynamicIslandState.isEnabled()) return;
+        dynamicIslandState.pushPreview(kind, getEffectiveLocale());
+      },
+    );
+
     // Main owns foreground detection and item-level dedupe. Every renderer
     // has its own WebSocket and `document.hasFocus()` only describes that one
     // window, so renderer-only gating can emit N duplicate system banners.
@@ -1282,7 +1625,10 @@ function startPrimaryInstance(): void {
 
       const payload = parseNativeNotificationPayload(value);
       if (!payload || !Notification.isSupported()) return;
-      const anyWindowFocused = BrowserWindow.getAllWindows().some(windowForeground);
+      if (dynamicIslandState?.wasItemPresented(payload.itemId)) return;
+      const anyWindowFocused = BrowserWindow.getAllWindows().some(
+        (win) => win !== dynamicIslandWindow && windowForeground(win),
+      );
       if (!notificationGate.shouldShow(payload.itemId, anyWindowFocused)) {
         return;
       }
@@ -1341,10 +1687,14 @@ function startPrimaryInstance(): void {
     });
 
     ipcMain.on("locale:set", (_event, rawLocale: unknown) => {
-      setAppDialogLocale(typeof rawLocale === "string" ? rawLocale : null);
+      const nextLocale = typeof rawLocale === "string" ? rawLocale : null;
+      setAppDialogLocale(nextLocale);
       const effective = getEffectiveLocale();
       appMenuController?.setLocale(effective);
       daemonTrayController?.setLocale(effective);
+      if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
+        dynamicIslandWindow.webContents.send("locale:app-changed", effective);
+      }
     });
 
     desktopInitialized = true;
@@ -1429,6 +1779,19 @@ function startPrimaryInstance(): void {
         },
         onPrefsChange: (prefs) => {
           daemonTrayController?.setShowTaskCount(Boolean(prefs.showTrayTaskCount));
+        },
+        isTransientOverlayWindow: (window) => window === dynamicIslandWindow,
+        onQuitHide: () => {
+          dynamicIslandHiddenForQuit = true;
+          if (dynamicIslandWindow && !dynamicIslandWindow.isDestroyed()) {
+            setDynamicIslandMousePassThrough(dynamicIslandWindow, true);
+            dynamicIslandWindow.hide();
+          }
+        },
+        onQuitAbort: () => {
+          dynamicIslandHiddenForQuit = false;
+          const latest = dynamicIslandState?.getSnapshot();
+          if (latest) syncDynamicIslandWindow(latest);
         },
       },
     );
@@ -1574,6 +1937,9 @@ function startPrimaryInstance(): void {
       freezeWindowSession();
     });
     app.on("will-quit", () => {
+      dynamicIslandState?.dispose();
+      dynamicIslandState = null;
+      destroyDynamicIslandWindow();
       daemonTrayController?.destroy();
       daemonTrayController = null;
     });

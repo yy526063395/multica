@@ -1407,6 +1407,9 @@ func TestSameAgentNextStepQueuesARun(t *testing.T) {
 	dbfx.Exec(t, `UPDATE agent_task_queue SET status = 'running', started_at = now() WHERE id = $1`, taskID)
 
 	agentUpdateIssue(t, issueID, agentID, taskID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
+	// Agent in_review lands on pending_review unless already in a review round;
+	// member moves it into in_review to trigger the in_review handoff.
+	updateIssueForTest(t, issueID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
 	var queued int
 	dbfx.QueryRow(t, `SELECT count(*) FROM agent_task_queue
 		WHERE issue_id = $1 AND agent_id = $2 AND status = 'queued'`, issueID, agentID).Scan(&queued)
@@ -1433,11 +1436,12 @@ func TestAgentStatusChangeRefusedAfterIssueMoved(t *testing.T) {
 	if got := taskWorkflowStep(t, taskID); got != "in_progress" {
 		t.Fatalf("handoff run step = %q, want in_progress", got)
 	}
+	dbfx.Exec(t, `UPDATE agent_task_queue SET status = 'running' WHERE id = $1`, taskID)
 
-	// The run's own move is allowed and carries its step along.
+	// The run's own move is allowed and carries its step along (agent in_review lands on pending_review).
 	agentUpdateIssue(t, issueID, agentID, taskID, map[string]any{"status": "in_review"}).Want(http.StatusOK)
-	if got := taskWorkflowStep(t, taskID); got != "in_review" {
-		t.Fatalf("step after the run's own move = %q, want in_review", got)
+	if got := taskWorkflowStep(t, taskID); got != "pending_review" {
+		t.Fatalf("step after the run's own move = %q, want pending_review", got)
 	}
 
 	// A member parks the issue while the run is still going. The activity row
@@ -1445,10 +1449,10 @@ func TestAgentStatusChangeRefusedAfterIssueMoved(t *testing.T) {
 	// without the listeners.
 	updateIssueForTest(t, issueID, map[string]any{"status": "blocked"}).Want(http.StatusOK)
 	dbfx.Exec(t, `INSERT INTO activity_log (workspace_id, issue_id, actor_type, actor_id, action, details)
-		VALUES ($1, $2, 'member', $3, 'status_changed', '{"from":"in_review","to":"blocked"}')`, testWorkspaceID, issueID, testUserID)
+		VALUES ($1, $2, 'member', $3, 'status_changed', '{"from":"pending_review","to":"blocked"}')`, testWorkspaceID, issueID, testUserID)
 
 	body := agentUpdateIssue(t, issueID, agentID, taskID, map[string]any{"status": "done"}).Want(http.StatusConflict).Map()
-	if body["code"] != "workflow_step_moved" || body["step"] != "in_review" || body["current_status"] != "blocked" {
+	if body["code"] != "workflow_step_moved" || body["step"] != "pending_review" || body["current_status"] != "blocked" {
 		t.Fatalf("refusal = %v", body)
 	}
 	var memberName string

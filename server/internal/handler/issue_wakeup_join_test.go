@@ -1590,10 +1590,10 @@ func TestConditionRuleAndTheAgentsOwnChange(t *testing.T) {
 				source = parseUUID(earlier)
 			}
 			rule := createRule(t, issue, agentID, source, service.WakeupInput{Instruction: "Run the release checklist", Kind: "event",
-				Condition: json.RawMessage(`{"type":"issue_field","field":"status","value":"in_review"}`)})
+				Condition: json.RawMessage(`{"type":"issue_field","field":"status","value":"blocked"}`)})
 			runWakeupTick(t) // records the starting state
 			run := dbfx.Task(t, agentID, testutil.Cols{"issue_id": issue, "runtime_id": testRuntimeID, "status": "running"})
-			setStatusAsRun(t, issue, "in_review", agentID, run)
+			setStatusAsRun(t, issue, "blocked", agentID, run)
 			runWakeupTick(t)
 			if n := wakeupRunsOf(t, rule); n != tc.wantRuns {
 				t.Fatalf("runs = %d, want %d", n, tc.wantRuns)

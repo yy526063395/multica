@@ -60,6 +60,8 @@ var projectScopedRouteParams = map[string]privateRouteResolver{
 	// The inbox is where a member route names an issue as {issueId}; the
 	// caller has a notification about it, so marking it read has an effect.
 	"issues/{issueId}": func(f *privateRouteFixture, caller string) string { f.inboxItem(caller); return f.issue() },
+	"by-issue/{issueId}":   func(f *privateRouteFixture, _ string) string { return f.issue() },
+	"from-issue/{issueId}": func(f *privateRouteFixture, _ string) string { return f.issue() },
 }
 
 // outsideProjectParam is a route parameter that cannot name an object inside a
@@ -118,6 +120,9 @@ var routeParamsOutsideProjects = map[string]outsideProjectParam{
 	"docs/{id}":                      {why: "a workspace doc"},
 	"doc-folders/{id}":               {why: "a workspace folder of docs"},
 	"comments/{docCommentId}":        {why: "a discussion on a workspace doc"},
+	"items/{id}":                     {why: "a workspace review item"},
+	"findings/{findingId}":           {why: "a finding on a workspace review item"},
+	"workflows/{id}":                 {why: "a workspace review workflow"},
 	"versions/{number}":              {why: "a version of a workspace doc; the run that wrote it is recorded by id only"},
 	"metadata/{key}":                 {why: "a metadata key", value: func(*privateRouteFixture) string { return "route-probe" }},
 	"system-wakeups/{rule}":          {why: "a system wakeup rule name", value: func(*privateRouteFixture) string { return "child_done" }},
