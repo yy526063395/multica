@@ -618,5 +618,380 @@
     "title": "让智能体自主开工",
     "description": "设好时间表或 Webhook，每次触发都会自动建任务交给智能体，也可以直接运行。挑一个模板，改改就能用。",
     "templates": "从模板开始"
+  },
+  "reviews": {
+    "title": "审核",
+    "default_reviewer": "团队审核人",
+    "trusted_author": "受信作者",
+    "behind_feature_flag": "特性开关保护",
+    "duration_seconds": "{{seconds}} 秒",
+    "common": {
+      "cancel": "取消"
+    },
+    "tabs": {
+      "aria": "审核工作区视图切换",
+      "queue": "审核队列",
+      "workflow": "工作流配置",
+      "guardrails": "护栏与评测"
+    },
+    "actions": {
+      "submit_review": "发起审核",
+      "new_workflow": "新建审核工作流",
+      "run_eval": "运行评测集"
+    },
+    "domain": {
+      "code": "代码与 PR",
+      "docs": "文档与知识库",
+      "release": "发布与配置",
+      "design": "设计与 UI",
+      "custom": "自定义"
+    },
+    "depth": {
+      "quick": "快速",
+      "standard": "标准",
+      "deep": "深度"
+    },
+    "risk": {
+      "low": "低风险",
+      "medium": "中风险",
+      "high": "高风险"
+    },
+    "status": {
+      "in_review": "审核中",
+      "needs_human": "待人工审批",
+      "blocked": "已拦截",
+      "ready": "可发布",
+      "shipped": "已发布",
+      "reverted": "已回滚"
+    },
+    "author_type": {
+      "agent": "智能体",
+      "human": "成员"
+    },
+    "layer_role": {
+      "automated": "自动化检查",
+      "human_scaled": "按风险人工决策",
+      "recovery": "渐进与恢复"
+    },
+    "layer_status": {
+      "passed": "已通过",
+      "failed": "已拦截",
+      "running": "运行中",
+      "waiting_human": "等待人工",
+      "skipped": "待执行"
+    },
+    "layers": {
+      "verification": {
+        "name": "提交前自检",
+        "summary": "提交前先运行测试、构建和独立上下文子智能体自审，提前消除低级问题。"
+      },
+      "required_checks": {
+        "name": "确定性硬门禁",
+        "summary": "Lint、类型检查、跨平台测试与规则校验，任一不通过即阻止流转。"
+      },
+      "ai_review": {
+        "name": "多智能体并行审核",
+        "summary": "多智能体并行排查缺陷，再由验证器投票过滤噪音后才输出问题。"
+      },
+      "security_review": {
+        "name": "安全与合规审核",
+        "summary": "独立阻断通道，专项排查权限越界、密钥泄露与合规风险。"
+      },
+      "human_approval": {
+        "name": "风险分级人工审批",
+        "summary": "由变更本身决定风险等级，按 0 / 1 / 2 人分配稀缺的人工注意力。"
+      },
+      "rollout_recovery": {
+        "name": "渐进发布与回滚",
+        "summary": "合并队列二次验证、内部灰度开关、分通道发布与一键快速回滚。"
+      }
+    },
+    "risk_reasons": {
+      "sensitive_path": "命中敏感路径",
+      "untrusted_author": "非受信作者需人工审批",
+      "second_classifier_escalation": "二级分类器触发升级",
+      "behind_feature_flag": "受特性开关保护",
+      "additive_low_risk": "轻量增量变更",
+      "standard_change": "常规产品变更",
+      "high_blast_radius": "影响范围较广"
+    },
+    "templates": {
+      "code_pr": {
+        "title": "代码与 PR 分层审核",
+        "summary": "六层纵深防御流水线，包含验证器投票、风险分级审批与快速回滚。"
+      },
+      "docs_content": {
+        "title": "文档与知识准确性审核",
+        "summary": "面向文档与多语言说明的轻量事实核验，防止出现与实现不符的内容。"
+      },
+      "release_config": {
+        "title": "发布与配置变更门禁",
+        "summary": "面向生产路由与发布配置的高严苛深度审核，支持双人审批与灰度回滚。"
+      },
+      "design_ui": {
+        "title": "UI 与设计规范审核",
+        "summary": "自动校验无障碍对比度、设计 Token 与动效规范，结合人工设计把关。"
+      }
+    },
+    "queue": {
+      "list_aria": "审核队列列表",
+      "search_placeholder": "筛选标题、编号或路径...",
+      "filter": {
+        "all": "全部",
+        "needs_human": "待人工",
+        "blocked": "已拦截",
+        "ready": "可发布",
+        "landed": "已归档"
+      },
+      "empty_title": "没有匹配的审核项",
+      "empty_description": "发起一次审核，体验六层防御流水线与风险分级路由。",
+      "round_short": "第 {{round}}/{{max}} 轮",
+      "open_findings_short": "{{count}} 项未解决",
+      "select_prompt": "在左侧选择一项审核记录，查看各层检查结果与问题清单。",
+      "back_to_list": "返回列表",
+      "accountable_owner": "最终责任人：{{owner}}",
+      "revision_and_round": "修订 v{{revision}} · 第 {{round}}/{{max}} 轮",
+      "diff_only_active": "增量 Diff 复审中",
+      "round_cap_title": "已达到最大审核轮次上限（{{max}} 轮）",
+      "round_cap_description": "自动审核与修复未能在限定轮次内收敛，建议暂停智能体循环，由人工重新评估方案方向。",
+      "layers_section_title": "六层纵深防御流水线",
+      "layers_section_subtitle": "每一层专注拦截不同类型的问题，底层由快速回滚兜底",
+      "approval_section_title": "风险分级与人工审批门禁",
+      "approval_section_desc": "由变更内容而非作者身份决定风险等级，将人工精力留在高影响面。",
+      "risk_decision_title": "风险分类判定",
+      "human_approvals_title": "人工审批进度",
+      "bot_never_replaces_hint": "AI 审核可放行低风险变更，但永远不能替代必需的人工审批席位。",
+      "approvals_progress": "已审批 {{current}} / {{required}}",
+      "rev_tag": "修订 v{{revision}}",
+      "approval_dismissed": "新修订已失效",
+      "approver_placeholder": "输入审批人姓名...",
+      "action_human_approve": "人工批准当前修订",
+      "action_next_round": "执行下一轮复审",
+      "action_push_revision": "推送新修订",
+      "action_ship": "放行发布",
+      "shipped_ownership_note": "已发布，由 {{owner}} 负责落地跟进；一键回滚保持就绪。",
+      "action_rollback": "触发一键回滚",
+      "changed_paths_title": "变更范围",
+      "toast_approved": "已记录 {{reviewer}} 的人工批准",
+      "toast_next_round": "已完成第 {{round}} 轮审核",
+      "toast_new_revision": "已推送修订 v{{revision}}，已重新校验既有审批",
+      "toast_shipped": "变更已进入渐进发布通道",
+      "toast_rolled_back": "已立即回滚该变更",
+      "execution_section_title": "实时智能体执行与关联任务",
+      "execution_section_desc": "已为受保护的内置审核与测试智能体创建的真实执行任务，结果实时回写。",
+      "issue_ai_review": "代码审核任务",
+      "issue_browser_test": "浏览器功能测试任务",
+      "issue_rollback": "回滚跟进任务",
+      "open_issue": "查看任务",
+      "open_pr": "查看 PR"
+    },
+    "findings": {
+      "section_title": "验证通过的问题清单",
+      "section_desc": "仅展示获得 {{quorum}}/{{total}} 验证器投票确认的问题；每条未关闭问题均须回应。",
+      "count_summary": "{{open}} 项待处理 / 共 {{total}} 项",
+      "empty": "未发现待处理问题，所有已启用的自动检查层均已通过。",
+      "verifier_votes": "{{for}}/{{total}} 验证通过",
+      "toast_updated": "已更新问题处理状态",
+      "action_mark_fixed": "标记已修复",
+      "action_resolve": "说明原因并关闭",
+      "action_intentional": "刻意设计",
+      "action_false_positive": "标记误报",
+      "action_reopen": "重新打开",
+      "severity": {
+        "important": "重要",
+        "nit": "细微建议",
+        "pre_existing": "历史遗留"
+      },
+      "resolution": {
+        "open": "待处理",
+        "fixed": "已修复",
+        "resolved_with_reason": "已关闭",
+        "false_positive": "误报",
+        "intentional": "刻意设计",
+        "ignored": "已忽略"
+      }
+    },
+    "submit_dialog": {
+      "title": "发起审核",
+      "description": "将新变更提交至\"{{workflow}}\"，自动评估风险等级并执行多层检查。",
+      "field_title": "变更标题",
+      "title_placeholder": "例如：在刷新令牌前强制校验会话吊销状态",
+      "field_summary": "测试验证、风险与回滚说明",
+      "summary_placeholder": "简述验证证据以及如何一步回滚...",
+      "default_summary": "已完成本地自测并附带一键回滚方案。",
+      "field_author_type": "提交者类型",
+      "field_author_name": "提交者名称",
+      "author_placeholder": "例如：Builder Agent",
+      "field_owner": "人工责任人",
+      "owner_placeholder": "例如：林伟",
+      "field_paths": "涉及路径或范围（每行一条）",
+      "paths_placeholder": "auth/session_refresh.go\nserver/internal/handler/auth.go",
+      "trusted_author": "属于受信作者名单",
+      "trusted_author_hint": "仅受信作者可使用低风险免人工审批的轻量路径。",
+      "behind_flag": "位于特性开关保护之下",
+      "behind_flag_hint": "开关保护的增量变更可归类为低风险。",
+      "submit_button": "启动多层审核",
+      "toast_submitted": "已提交审核并完成首轮评估",
+      "field_pr_url": "PR 或预览地址（可选）",
+      "pr_url_placeholder": "https://github.com/org/repo/pull/123",
+      "dispatch_agents": "立即派发内置审核与测试智能体",
+      "dispatch_agents_hint": "自动创建真实任务并并行排入代码审核专家与浏览器功能测试助手队列。"
+    },
+    "rollback_dialog": {
+      "title": "确认触发一键回滚？",
+      "description": "该操作会将已发布变更标记为已回滚、关闭灰度通道，并在护栏指标中计入一次故障记录。",
+      "add_to_eval": "同步沉淀为评测用例",
+      "add_to_eval_hint": "将本次回滚转为永久回归评测用例，确保后续审核能够提前拦截。",
+      "confirm": "确认回滚"
+    },
+    "create_dialog": {
+      "title": "新建审核工作流",
+      "description": "从通用领域蓝图起步，按团队场景定制防御层、风险矩阵与收敛规则。",
+      "field_name": "工作流名称",
+      "field_domain": "适用领域",
+      "create_button": "创建工作流"
+    },
+    "delete_dialog": {
+      "title": "删除审核工作流？",
+      "description": "将永久删除\"{{name}}\"及其关联的审核队列与评测用例，此操作不可撤销。",
+      "confirm": "确认删除"
+    },
+    "designer": {
+      "toast_created": "已创建审核工作流\"{{name}}\"",
+      "toast_saved": "已保存工作流配置",
+      "toast_duplicated": "已复制为\"{{name}}\"",
+      "toast_deleted": "已删除审核工作流",
+      "action_pause": "暂停",
+      "action_resume": "启用",
+      "action_duplicate": "创建副本",
+      "action_delete": "删除",
+      "decrease": "减少数值",
+      "increase": "增加数值",
+      "layers_title": "六层纵深防御流水线",
+      "layers_desc": "按需启用或关闭各层检查；阻断层未通过前将禁止流转至发布。",
+      "ai_review_title": "多智能体并行审核与验证器投票",
+      "ai_review_desc": "按风险匹配审核深度，并在交给人看之前过滤噪音评论。",
+      "depth_label": "审核深度",
+      "depth_desc": "常规变更使用快速档；漏检代价高昂的核心区域使用深度档。",
+      "parallel_agents_label": "并行审核智能体数",
+      "parallel_agents_desc": "多个独立智能体同时从不同维度排查缺陷。",
+      "verifier_quorum_label": "验证器投票阈值",
+      "verifier_quorum_desc": "仅当至少 {{quorum}}/{{total}} 位验证器确认问题真实存在时才发出评论。",
+      "drop_nits_label": "过滤纯风格类细微建议",
+      "drop_nits_desc": "避免智能体作者因格式细节反复提交，拉长审核轮次。",
+      "require_evidence_label": "强制要求文件与行号证据",
+      "require_evidence_desc": "拒绝基于命名猜测的评论，要求提供确切证据或运行输出。",
+      "risk_matrix_title": "风险分级人工审批矩阵",
+      "risk_matrix_desc": "为不同风险级别配置所需人工审批人数，并锁定核心安全底线。",
+      "tier_approvals_label": "所需人工审批人数",
+      "second_classifier_label": "启用二级分类器复核升级",
+      "second_classifier_desc": "即使初判为低风险，二级分类器仍可对高疑点变更触发人工升级。",
+      "trusted_only_label": "仅受信作者可用轻量路径",
+      "trusted_only_desc": "非受信或外部贡献者的变更至少需要 1 名人工审批。",
+      "bot_never_replaces_label": "AI 审批绝不替代必需人工",
+      "bot_never_replaces_desc": "自动审核可放行低风险变更，但无法顶替规则要求的人工席位。",
+      "dismiss_on_revision_label": "新修订自动撤销既有审批",
+      "dismiss_on_revision_desc": "发生新的提交或智能体推送后，必须重新确认审批。",
+      "sensitive_paths_label": "强制人工审批的敏感路径",
+      "sensitive_paths_desc": "命中以下任一路径规则的变更将自动升为高风险。",
+      "sensitive_path_placeholder": "例如：billing/** 或 .github/workflows/**",
+      "add_path": "添加路径",
+      "remove_path": "移除 {{path}}",
+      "convergence_title": "审核收敛控制",
+      "convergence_desc": "防止智能体作者与智能体审核器陷入无限拉锯循环。",
+      "max_rounds_label": "最大审核轮次上限",
+      "max_rounds_desc": "超过轮次上限后自动提示人工介入，重新审视整体方案。",
+      "diff_only_after_label": "增量 Diff 复审起始轮次",
+      "diff_only_after_desc": "首轮全面检查后，后续轮次仅复审新增变更以加快收敛。",
+      "flag_class_label": "按问题类别成批提示",
+      "flag_class_desc": "一次性标出同类问题，让作者单轮修复全部实例而非逐行返工。",
+      "no_repeats_label": "禁止重复提出已记录问题",
+      "no_repeats_desc": "不再重复报告此前轮次已发出或已关闭的发现。",
+      "nightly_sweep_label": "夜间存量代码巡检",
+      "nightly_sweep_desc": "定期扫描存量内容，避免历史遗留缺陷拖慢日常变更审核。",
+      "context_title": "上下文与 REVIEW.md 规范",
+      "context_desc": "把反复出现的审核意见沉淀到源头规范文档，持续提升审核精准度。",
+      "context_doc_label": "规范文档路径",
+      "failure_def_label": "领域失败定义",
+      "guidelines_label": "核心审核守则",
+      "rollout_title": "渐进发布、快速恢复与熔断护栏",
+      "rollout_desc": "让错误在几分钟内可逆，并在回滚率或故障数抬头时及时熔断收紧。",
+      "merge_queue_label": "合并 / 发布队列二次校验",
+      "merge_queue_desc": "基于最新主干状态重跑检查，避免两个单独通过的变更合并后冲突。",
+      "dogfooding_label": "内部特性开关先行试用",
+      "dogfooding_desc": "先对内部成员开启试用，在面向全量用户前暴露回归。",
+      "gradual_release_label": "分通道渐进发布",
+      "gradual_release_desc": "先进入最新通道，稳定通道根据遥测反馈滞后跟进。",
+      "circuit_breaker_revert_label": "回滚率熔断阈值",
+      "circuit_breaker_revert_desc": "当回滚率超过该阈值时触发告警并建议收紧审批规则。",
+      "circuit_breaker_incident_label": "逃逸故障上限",
+      "circuit_breaker_incident_desc": "允许的逃逸故障数量上限，超出后触发护栏熔断。",
+      "agents_section_title": "内置执行智能体与 Webhook 触发",
+      "agents_section_desc": "由不可删除的内置智能体自动执行 AI 代码审核与浏览器功能测试，并支持 Webhook 自动接入。",
+      "protected_badge": "内置 · 不可删除",
+      "ai_reviewer_agent_label": "AI 代码与安全审核智能体",
+      "ai_reviewer_agent_desc": "负责执行多轮代码缺陷审查、逻辑漏洞检查与安全边界审计。",
+      "test_agent_label": "浏览器与功能测试智能体",
+      "test_agent_desc": "负责在验证层执行构建检查、页面交互与端到端回归测试。",
+      "agent_status_online": "在线",
+      "agent_status_idle": "就绪",
+      "agent_status_working": "执行中",
+      "agent_status_offline": "离线",
+      "webhook_label": "PR / CI Webhook 接入地址",
+      "webhook_desc": "支持接收 GitHub pull_request 事件或自定义 JSON，自动创建审核单并并行拉起审核与测试智能体。",
+      "copy_webhook": "复制地址",
+      "toast_webhook_copied": "已复制 Webhook 地址"
+    },
+    "guardrails": {
+      "kpi_section_title": "人工注意力与安全护栏指标",
+      "kpi_section_desc": "在不抬高回滚率与故障率的前提下，持续压缩人工审核耗时。",
+      "metric_human_approvals": "人工审批中位数",
+      "metric_human_approvals_sub": "P95：{{p95}} 人 · {{zeroPct}}% 零人工放行",
+      "metric_wait_time": "平均等待人工耗时",
+      "minutes_value": "{{minutes}} 分钟",
+      "metric_wait_time_sub": "单次变更等待人工响应的平均时长",
+      "metric_convergence": "首轮即通过率",
+      "metric_convergence_sub": "平均 {{mean}} 轮 · 5 轮以上占 {{fivePlus}}%",
+      "metric_revert_guardrail": "回滚率护栏",
+      "metric_revert_guardrail_sub": "阈值 {{threshold}}% · 故障 {{incidents}} 起",
+      "noise_title": "审核信号与噪音分布",
+      "noise_desc": "通过追踪作者对每条审核意见的实际处置，量化审核器信噪比。",
+      "signal_rate": "{{pct}}% 有效信号",
+      "noise_bar_aria": "审核意见处置结果分布图",
+      "circuit_breaker_banner": "护栏熔断已触发：当前回滚率（{{revertPct}}%）已超过 {{threshold}}% 阈值。建议先收紧审批策略，再放开免人工放行范围。",
+      "action_tighten_low_risk": "收紧低风险为 1 人审批",
+      "toast_tightened": "已将低风险等级收紧为需要 1 名人工审批"
+    },
+    "evals": {
+      "section_title": "故障驱动的持续评测闭环",
+      "section_desc": "每一次逃逸故障或回滚都会转化为专家确认的回归用例，用于检验提示词与规则改动。",
+      "add_case_trigger": "新增用例",
+      "score_summary_title": "当前召回表现：命中 {{passed}} / {{total}} 条历史故障用例",
+      "last_run_meta": "最近评测深度：{{depth}}",
+      "never_run": "点击运行评测集，检验当前工作流配置对历史故障的拦截能力。",
+      "empty": "暂无评测用例。发生回滚或故障时可一键沉淀到此集合。",
+      "min_depth_badge": "最低深度：{{depth}}",
+      "verified_by_badge": "专家确认：{{name}}",
+      "status_caught": "已拦截",
+      "status_missed": "未拦截",
+      "toast_ran": "评测完成：拦截 {{passed}}/{{total}} 条用例（{{score}}%）",
+      "toast_added": "已将故障用例加入评测集",
+      "add_dialog_title": "新增历史故障评测用例",
+      "add_dialog_desc": "记录一次逃逸缺陷或回滚案例，持续验证审核工作流是否改进。",
+      "field_title": "故障或缺陷描述",
+      "title_placeholder": "例如：批处理查询遗漏工作区租户过滤条件",
+      "field_source": "来源编号",
+      "source_placeholder": "例如：INC-425（回滚）",
+      "default_source_ref": "手动新增用例",
+      "field_verified_by": "确认专家",
+      "verified_by_placeholder": "例如：林伟",
+      "field_expected_layer": "预期拦截层",
+      "field_min_depth": "所需最低审核深度",
+      "add_button": "添加评测用例"
+    },
+    "loading": "正在加载审核工作流...",
+    "error_title": "无法加载审核工作流",
+    "error_retry": "重试",
+    "toast_error": "操作失败，请稍后重试。"
   }
 }

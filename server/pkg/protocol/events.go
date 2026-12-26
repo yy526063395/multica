@@ -44,10 +44,10 @@ const (
 	// Member-private: delivered only to an authorized issue owner (creator or
 	// requester who can read the issue) when an issue task completes cleanly.
 	// Keeps workspace-wide task:completed free of user ownership metadata.
-	EventTaskOwnerCompleted        = "task:owner_completed"
-	EventTaskFailed                = "task:failed"    // running → failed
-	EventTaskMessage               = "task:message"
-	EventTaskCancelled             = "task:cancelled" // * → cancelled
+	EventTaskOwnerCompleted = "task:owner_completed"
+	EventTaskFailed         = "task:failed" // running → failed
+	EventTaskMessage        = "task:message"
+	EventTaskCancelled      = "task:cancelled" // * → cancelled
 
 	// Inbox events
 	EventInboxNew           = "inbox:new"
@@ -281,4 +281,9 @@ const (
 	EventWeixinInstallationRevoked   = "weixin_installation:revoked"
 	EventTelegramInstallationCreated = "telegram_installation:created"
 	EventTelegramInstallationRevoked = "telegram_installation:revoked"
+
+	// Review workflow events (workspace-wide realtime sync across tabs/members).
+	EventReviewWorkflowChanged = "review:workflow_changed"
+	EventReviewItemChanged     = "review:item_changed"
+	EventReviewEvalChanged     = "review:eval_changed"
 )

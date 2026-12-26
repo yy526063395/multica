@@ -121,6 +121,20 @@ import {
   WINDOW_THEME_SET_CHANNEL,
   type ThemeMode,
 } from "../shared/window-chrome";
+import {
+  DYNAMIC_ISLAND_ACTION_CHANNEL,
+  DYNAMIC_ISLAND_GET_STATE_CHANNEL,
+  DYNAMIC_ISLAND_PREFS_GET_CHANNEL,
+  DYNAMIC_ISLAND_PREFS_SET_CHANNEL,
+  DYNAMIC_ISLAND_PREVIEW_CHANNEL,
+  DYNAMIC_ISLAND_PUSH_CHANNEL,
+  DYNAMIC_ISLAND_STATE_CHANNEL,
+  type DynamicIslandAction,
+  type DynamicIslandAlertPayload,
+  type DynamicIslandKind,
+  type DynamicIslandPreferences,
+  type DynamicIslandSnapshot,
+} from "../shared/dynamic-island";
 
 // Synchronously fetch app metadata from main at preload time so the renderer
 // can pass it into CoreProvider during the initial render — the alternative
@@ -213,6 +227,15 @@ const desktopAPI = {
       ipcRenderer.removeListener("locale:system-changed", handler);
     };
   },
+  /** Subscribe to resolved in-app locale changes broadcast by main. */
+  onAppLocaleChanged: (callback: (locale: string) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, locale: string) =>
+      callback(locale);
+    ipcRenderer.on("locale:app-changed", handler);
+    return () => {
+      ipcRenderer.removeListener("locale:app-changed", handler);
+    };
+  },
   /** Validated runtime endpoint config, or a blocking config error. */
   runtimeConfig,
   /** Identifies whether this renderer owns the main tabbed window or a
@@ -290,6 +313,30 @@ const desktopAPI = {
     title: string;
     body: string;
   }) => ipcRenderer.send("notification:show", payload),
+  /** Push an intervention or completion reminder to the Desktop Dynamic Island. */
+  showDynamicIslandAlert: (payload: DynamicIslandAlertPayload) =>
+    ipcRenderer.send(DYNAMIC_ISLAND_PUSH_CHANNEL, payload),
+  dynamicIsland: {
+    getState: (): Promise<DynamicIslandSnapshot> =>
+      ipcRenderer.invoke(DYNAMIC_ISLAND_GET_STATE_CHANNEL),
+    onStateChanged: (callback: (snapshot: DynamicIslandSnapshot) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        snapshot: DynamicIslandSnapshot,
+      ) => callback(snapshot);
+      ipcRenderer.on(DYNAMIC_ISLAND_STATE_CHANNEL, handler);
+      return () =>
+        ipcRenderer.removeListener(DYNAMIC_ISLAND_STATE_CHANNEL, handler);
+    },
+    sendAction: (action: DynamicIslandAction) =>
+      ipcRenderer.send(DYNAMIC_ISLAND_ACTION_CHANNEL, action),
+    getPreferences: (): Promise<DynamicIslandPreferences> =>
+      ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_GET_CHANNEL),
+    setEnabled: (enabled: boolean): Promise<DynamicIslandPreferences> =>
+      ipcRenderer.invoke(DYNAMIC_ISLAND_PREFS_SET_CHANNEL, enabled),
+    preview: (kind: DynamicIslandKind): Promise<void> =>
+      ipcRenderer.invoke(DYNAMIC_ISLAND_PREVIEW_CHANNEL, kind),
+  },
   getWindowForeground: (): Promise<boolean> => ipcRenderer.invoke("window:foreground"),
   onWindowForegroundChanged: (callback: (foreground: boolean) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, foreground: unknown) => {

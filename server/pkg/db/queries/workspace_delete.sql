@@ -970,3 +970,28 @@ WHERE mcp_oauth_grant.workspace_id = $1;
 -- name: DeleteWorkspaceMCPCallLogs :exec
 DELETE FROM mcp_call_log
 WHERE workspace_id = $1;
+
+-- name: DeleteWorkspaceReviews :exec
+WITH
+    deleted_eval_runs AS (
+        DELETE FROM review_eval_run
+        WHERE review_eval_run.workspace_id = $1
+    ),
+    deleted_eval_cases AS (
+        DELETE FROM review_eval_case
+        WHERE review_eval_case.workspace_id = $1
+    ),
+    deleted_approvals AS (
+        DELETE FROM review_approval
+        WHERE review_approval.workspace_id = $1
+    ),
+    deleted_findings AS (
+        DELETE FROM review_finding
+        WHERE review_finding.workspace_id = $1
+    ),
+    deleted_items AS (
+        DELETE FROM review_item
+        WHERE review_item.workspace_id = $1
+    )
+DELETE FROM review_workflow
+WHERE review_workflow.workspace_id = $1;

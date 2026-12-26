@@ -243,6 +243,7 @@ type Handler struct {
 	PluginService          *service.PluginService
 	IssueService           *service.IssueService
 	AutopilotService       *service.AutopilotService
+	ReviewService          *service.ReviewService
 	// Entitlements supplies workspace-scoped commercial gates. A nil provider
 	// preserves self-hosted behavior without extra reads.
 	Entitlements entitlement.Provider
@@ -584,6 +585,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		PluginService:                service.NewPluginService(queries, txStarter),
 		IssueService:                 service.NewIssueService(queries, txStarter, bus, analyticsClient, taskSvc),
 		AutopilotService:             service.NewAutopilotService(queries, txStarter, bus, taskSvc),
+		ReviewService:                service.NewReviewService(queries, txStarter, bus, taskSvc),
 		EmailService:                 emailService,
 		Restarts:                     NewRestartStore(nil),
 		UpdateStore:                  NewInMemoryUpdateStore(),

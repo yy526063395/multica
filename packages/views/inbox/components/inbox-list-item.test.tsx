@@ -122,6 +122,7 @@ function renderRow(props: {
   adapter?: NavigationAdapter;
   onClick?: () => void;
   isSelected?: boolean;
+  treeMeta?: import("@multica/core/inbox/tree").InboxTreeMeta;
 }) {
   return render(
     <WorkspaceSlugProvider slug="acme">
@@ -130,6 +131,7 @@ function renderRow(props: {
           item={props.item}
           view={props.view}
           isSelected={props.isSelected ?? false}
+          treeMeta={props.treeMeta}
           onClick={props.onClick ?? vi.fn()}
           onAction={vi.fn()}
         />
@@ -431,5 +433,39 @@ describe("InboxListItem status glyph", () => {
     const icon = getByTestId("status-icon");
     expect(icon.getAttribute("data-status")).toBe("human_review");
     expect(icon.getAttribute("data-color")).toBe("");
+  });
+});
+
+describe("InboxListItem tree hierarchy", () => {
+  it("omits tree branch guides on root/standalone items (depth 0)", () => {
+    const { container } = renderRow({
+      item: item({ id: "root-1" }),
+      view: "inbox",
+      treeMeta: {
+        depth: 0,
+        hasParentInList: false,
+        hasChildrenInList: true,
+        isLastChild: false,
+        ancestorHasNextSibling: [],
+      },
+    });
+    expect(container.querySelector('[data-mc="inbox-item"]')?.getAttribute("data-inbox-depth")).toBe("0");
+    expect(container.querySelector("[data-inbox-tree-branch]")).toBeNull();
+  });
+
+  it("renders tree branch guides on child items (depth >= 1)", () => {
+    const { container } = renderRow({
+      item: item({ id: "child-1", issue_parent_id: "parent-1" }),
+      view: "inbox",
+      treeMeta: {
+        depth: 1,
+        hasParentInList: true,
+        hasChildrenInList: false,
+        isLastChild: true,
+        ancestorHasNextSibling: [],
+      },
+    });
+    expect(container.querySelector('[data-mc="inbox-item"]')?.getAttribute("data-inbox-depth")).toBe("1");
+    expect(container.querySelector("[data-inbox-tree-branch]")).not.toBeNull();
   });
 });

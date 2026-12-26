@@ -31,6 +31,8 @@ describe("defaultSidebarViewOrder", () => {
       "builtin:all_issues",
       "builtin:my_work",
       "builtin:working",
+      "builtin:pending_review",
+      "builtin:in_review",
       "builtin:subscribed",
       "view:a",
       "view:c",
@@ -79,6 +81,23 @@ describe("migrateSidebarViewOrder", () => {
     expect(migrateSidebarViewOrder(["builtin:all_issues", "builtin:unread"])).toEqual(["builtin:all_issues"]);
     const current = ["builtin:subscribed", "view:a"];
     expect(migrateSidebarViewOrder(current)).toEqual(current);
+  });
+
+  it("inserts pending_review before in_review unless explicitly hidden", () => {
+    expect(
+      migrateSidebarViewOrder(["builtin:all_issues", "builtin:in_review", "builtin:subscribed"]),
+    ).toEqual([
+      "builtin:all_issues",
+      "builtin:pending_review",
+      "builtin:in_review",
+      "builtin:subscribed",
+    ]);
+    expect(
+      migrateSidebarViewOrder(
+        ["builtin:all_issues", "builtin:in_review", "builtin:subscribed"],
+        ["builtin:pending_review"],
+      ),
+    ).toEqual(["builtin:all_issues", "builtin:in_review", "builtin:subscribed"]);
   });
 });
 

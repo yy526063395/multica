@@ -664,7 +664,17 @@
       "created_for": "{{creator}} が {{requester}} の代理で {{date}} に作成",
       "created_at": "作成: {{time}}",
       "updated_at": "更新: {{time}}"
-    }
+    },
+    "start_review": "レビューを開始",
+    "start_review_tooltip": "自動レビュータスクを作成（コードレビュー専門家 + ブラウザテスト）",
+    "start_review_success": "レビュータスクを作成し、ステータスをレビュー中に変更しました",
+    "start_review_error": "レビューの開始に失敗しました",
+    "review_panel_title": "レビュー進捗",
+    "review_panel_live": "リアルタイム",
+    "review_panel_rerun": "再レビュー",
+    "review_panel_idle_title": "レビュー待ち - レビュー開始で自動検証を実行",
+    "review_panel_idle_desc": "成果物が提出されレビュー待ちです。開始するとステータスがレビュー中に変わり、コードレビュー専門家とブラウザテストが並列実行されます。",
+    "review_panel_start_now": "AI レビューとテストを開始"
   },
   "timeline": {
     "loading": "読み込み中...",
@@ -2016,7 +2026,9 @@
       "all_issues": "すべてのタスク",
       "my_work": "自分の作業",
       "working": "実行中",
-      "subscribed": "購読中"
+      "subscribed": "購読中",
+      "in_review": "レビュー中",
+      "pending_review": "レビュー待ち"
     },
     "untitled": "無題のビュー",
     "copy_name": "{{name}}（コピー）",

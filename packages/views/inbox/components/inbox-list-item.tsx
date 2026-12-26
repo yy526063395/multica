@@ -11,8 +11,10 @@ import {
 import { ActorAvatar } from "../../common/actor-avatar";
 import { DeferredTooltip } from "../../common/deferred-tooltip";
 import { Archive, ArchiveRestore } from "@multica/ui/icons";
+import type { InboxTreeMeta } from "@multica/core/inbox/tree";
 import type { InboxItem } from "@multica/core/types";
 import type { InboxView } from "./inbox-view";
+import { InboxTreeBranch } from "./inbox-tree-branch";
 import { InboxDetailLabel, useTypeLabels } from "./inbox-detail-label";
 import {
   getInboxDisplayTitle,
@@ -48,12 +50,14 @@ export function InboxListItem({
   item,
   view,
   isSelected,
+  treeMeta,
   onClick,
   onAction,
 }: {
   item: InboxItem;
   view: InboxView;
   isSelected: boolean;
+  treeMeta?: InboxTreeMeta;
   onClick: () => void;
   // Archive in the main list, unarchive in the archived one — the row action is
   // always the reversal of the current view, so the two lists share this row.
@@ -108,6 +112,7 @@ export function InboxListItem({
       data-mc="inbox-item"
       data-read={item.read === true ? "true" : "false"}
       data-selected={isSelected ? "true" : "false"}
+      data-inbox-depth={treeMeta?.depth ?? 0}
       role="button"
       tabIndex={0}
       onClick={(e) => {
@@ -140,6 +145,7 @@ export function InboxListItem({
           : "hover:bg-accent/50 data-[popup-open]:bg-accent/50"
       }`}
     >
+      <InboxTreeBranch meta={treeMeta} align="center" className="-my-2.5" />
       <ActorAvatar
         actorType={actorType}
         actorId={item.actor_id ?? item.recipient_id}

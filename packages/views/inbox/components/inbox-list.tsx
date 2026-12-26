@@ -3,12 +3,14 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
+import { getInboxTreeMeta } from "@multica/core/inbox/tree";
 import { isEditableShortcutTarget } from "@multica/core/shortcuts";
 import { isImeComposing } from "@multica/core/utils";
 import type { InboxItem } from "@multica/core/types";
@@ -176,6 +178,7 @@ export function InboxList({
     )}
   </>, [isArchivedView, onLoadMore, loadingMore, loadMoreError, t]);
 
+  const treeMeta = useMemo(() => getInboxTreeMeta(items), [items]);
   if (items.length === 0) {
     return (
       <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
@@ -196,11 +199,12 @@ export function InboxList({
   }
 
   const computeItemKey = (_index: number, item: InboxItem) => item.id;
-  const itemContent = (_index: number, item: InboxItem) => (
+  const itemContent = (index: number, item: InboxItem) => (
     <InboxListItem
       item={item}
       view={view}
       isSelected={(item.issue_id ?? item.id) === selectedKey}
+      treeMeta={treeMeta[index]}
       onClick={() => selectItem(item)}
       onAction={() => onAction(item.id)}
     />

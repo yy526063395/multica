@@ -1791,6 +1791,11 @@ export function resumeDaemonAfterAbortedUpdateInstall(): void {
 export interface SetupDaemonManagerOptions {
   onStatusChange?: (status: DaemonStatus) => void;
   onPrefsChange?: (prefs: DaemonPrefs) => void;
+  /** Transient overlay windows (e.g. Dynamic Island) are hidden during quit
+   *  separately and never restored with focus-stealing `window.show()`. */
+  isTransientOverlayWindow?: (window: BrowserWindow) => boolean;
+  onQuitHide?: () => void;
+  onQuitAbort?: () => void;
 }
 
 export interface DaemonManagerController {
@@ -1979,17 +1984,28 @@ export function setupDaemonManager(
 
   let desiredBeforeQuit = false;
   let hiddenQuitWindows: BrowserWindow[] = [];
+  let quitOverlayHidden = false;
   const hideQuitWindows = () => {
     hiddenQuitWindows = BrowserWindow.getAllWindows().filter((window) =>
-      !window.isDestroyed() && window.isVisible(),
+      !window.isDestroyed() &&
+      window.isVisible() &&
+      !options.isTransientOverlayWindow?.(window),
     );
     for (const window of hiddenQuitWindows) window.hide();
+    if (!quitOverlayHidden) {
+      quitOverlayHidden = true;
+      options.onQuitHide?.();
+    }
   };
   const restoreQuitWindows = () => {
     for (const window of hiddenQuitWindows) {
       if (!window.isDestroyed()) window.show();
     }
     hiddenQuitWindows = [];
+    if (quitOverlayHidden) {
+      quitOverlayHidden = false;
+      options.onQuitAbort?.();
+    }
   };
   const show = (options: MessageBoxOptions) => {
     const window = getMainWindow();

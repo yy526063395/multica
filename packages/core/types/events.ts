@@ -114,7 +114,10 @@ export type WSEventType =
   | "pull_request:linked"
   | "pull_request:updated"
   | "pull_request:unlinked"
-  | "environment:changed";
+  | "environment:changed"
+  | "review:workflow_changed"
+  | "review:item_changed"
+  | "review:eval_changed";
 
 export interface WSMessage<T = unknown> {
   type: WSEventType;
@@ -827,6 +830,9 @@ export interface WSEventPayloadMap {
   "pull_request:updated": unknown;
   "pull_request:unlinked": unknown;
   "environment:changed": { issue_id: string };
+  "review:workflow_changed": { workflow_id?: string; action?: string };
+  "review:item_changed": { review_item_id?: string; workflow_id?: string };
+  "review:eval_changed": { workflow_id?: string };
 }
 
 /**

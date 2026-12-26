@@ -664,7 +664,26 @@
       "created_for": "{{creator}} 代表 {{requester}} 创建于 {{date}}",
       "created_at": "创建于 {{time}}",
       "updated_at": "更新于 {{time}}"
-    }
+    },
+    "start_review": "发起审核",
+    "start_review_tooltip": "自动创建审核任务（代码审核专家 + 浏览器功能测试助手）",
+    "start_review_success": "已自动创建审核任务，状态已切换为审核中",
+    "start_review_error": "发起审核失败，请稍后重试",
+    "review_panel_title": "审核进度",
+    "review_panel_live": "实时同步",
+    "review_panel_rerun": "重新发起审核",
+    "review_panel_idle_title": "待审核 - 点击审核后进入审核中并启动流程",
+    "review_panel_idle_desc": "执行智能体已完成交付，当前处于 \"待审核\"。点击 \"发起审核\" 或顶部审核按钮后，任务将切换为 \"审核中\" 并并行拉起不可删除的 \"代码审核专家\" 与 \"浏览器功能测试助手\"。",
+    "review_panel_start_now": "立即启动审核与测试",
+    "review_agent_inspect": "查看在跑什么",
+    "review_agent_running": "运行中 · 查看",
+    "review_agent_dialog_desc": "实时查看该审核智能体当前执行的任务、调用工具与输出详情。",
+    "review_agent_open_issue": "打开工单详情",
+    "review_agent_no_task": "尚未创建执行任务，等待调度中...",
+    "review_agent_no_messages": "暂无实时执行日志，任务正在初始化或已直接输出结论。",
+    "review_agent_live_stream": "实时执行动态",
+    "review_agent_result_comments": "输出结论与评论",
+    "review_agent_close": "关闭分屏"
   },
   "timeline": {
     "loading": "加载中...",
@@ -2016,7 +2035,9 @@
       "all_issues": "全部任务",
       "my_work": "我的工作",
       "working": "运行中",
-      "subscribed": "已订阅"
+      "subscribed": "已订阅",
+      "in_review": "审核中",
+      "pending_review": "待审核"
     },
     "untitled": "未命名视图",
     "copy_name": "{{name}}（副本）",

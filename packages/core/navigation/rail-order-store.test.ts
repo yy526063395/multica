@@ -8,7 +8,7 @@ describe("resolveRailOrder", () => {
     expect(resolveRailOrder(null)).toEqual(RAIL_SPACES);
   });
 
-  it("inserts Docs into a saved layout from before Docs existed", () => {
+  it("inserts Docs into a saved layout from before it existed", () => {
     expect(
       resolveRailOrder(["chat", "inbox", "work", "team", "autopilots"]),
     ).toEqual(["chat", "work", "docs", "team", "autopilots"]);

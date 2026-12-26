@@ -664,7 +664,17 @@
       "created_for": "{{creator}} 님이 {{requester}} 님을 대신해 {{date}}에 생성",
       "created_at": "생성: {{time}}",
       "updated_at": "업데이트: {{time}}"
-    }
+    },
+    "start_review": "리뷰 시작",
+    "start_review_tooltip": "자동 리뷰 작업 생성(코드 리뷰어 + 브라우저 테스터)",
+    "start_review_success": "리뷰 작업이 생성되고 상태가 리뷰 중으로 변경되었습니다",
+    "start_review_error": "리뷰를 시작하지 못했습니다",
+    "review_panel_title": "리뷰 진행 상태",
+    "review_panel_live": "실시간",
+    "review_panel_rerun": "다시 리뷰",
+    "review_panel_idle_title": "리뷰 대기 - 리뷰 시작 시 자동 검증 실행",
+    "review_panel_idle_desc": "작업이 제출되어 리뷰 대기 중입니다. 시작하면 상태가 리뷰 중으로 변경되고 코드 리뷰어와 브라우저 테스터가 병렬 실행됩니다.",
+    "review_panel_start_now": "AI 리뷰 및 테스트 시작"
   },
   "timeline": {
     "loading": "불러오는 중...",
@@ -2016,7 +2026,9 @@
       "all_issues": "전체 태스크",
       "my_work": "내 작업",
       "working": "실행 중",
-      "subscribed": "구독 중"
+      "subscribed": "구독 중",
+      "in_review": "리뷰 중",
+      "pending_review": "리뷰 대기"
     },
     "untitled": "제목 없는 뷰",
     "copy_name": "{{name}} (사본)",

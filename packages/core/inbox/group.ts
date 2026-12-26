@@ -1,5 +1,6 @@
 import type { InboxItem } from "../types";
 import { inboxRowTime } from "./snooze";
+import { orderInboxItemsAsTree } from "./tree";
 
 function byNewest(a: InboxItem, b: InboxItem): number {
   return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
@@ -72,9 +73,10 @@ export function groupInboxItemsByIssue(
   options?: InboxAnchorOptions,
 ): InboxItem[] {
   const now = Date.now();
-  return groupInboxRows(items)
+  const sorted = groupInboxRows(items)
     .flatMap((group) => (group[0] ? [withCommentAnchor(group[0], group, options)] : []))
     .sort((a, b) => inboxRowTime(b, now) - inboxRowTime(a, now));
+  return orderInboxItemsAsTree(sorted);
 }
 
 /** Newest first, where an issue back from a snooze counts from when it came back. */

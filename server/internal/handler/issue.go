@@ -231,6 +231,24 @@ func (h *Handler) resolveIssueStatusKeyKind(w http.ResponseWriter, r *http.Reque
 	return entry.Key, !entry.IsSystem, true
 }
 
+// workflowAcceptsPendingReview reports whether an issue's effective workflow
+// allows the synthetic pending_review status. When a workspace stores a
+// Default or project workflow that omits pending_review, redirecting an agent's
+// in_review write to pending_review would be rejected by checkStatus.
+func (h *Handler) workflowAcceptsPendingReview(ctx context.Context, workspaceID, projectID pgtype.UUID) bool {
+	def, _, err := issueworkflow.ForProject(ctx, h.Queries, workspaceID, projectID)
+	if err != nil {
+		return false
+	}
+	if def == nil {
+		def, err = issueworkflow.OutsideProject(ctx, h.Queries, workspaceID)
+		if err != nil {
+			return false
+		}
+	}
+	return def == nil || def.Has(service.PendingReviewStatusKey)
+}
+
 // errIssueStatusArchivedRace signals that the target custom status was archived
 // between the request's pre-flight validation and the write itself. Callers map
 // it to 409: the request was valid when it arrived, and retrying against the
@@ -4507,7 +4525,23 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	// guard treats as nothing to protect.
 	statusKeyForGuard := ""
 	if req.Status != nil {
-		statusKey, _, ok := h.resolveIssueStatusKeyKind(w, r, prevIssue.WorkspaceID, *req.Status)
+		requestedStatus := *req.Status
+		// When an agent finishes work and marks an issue as in_review, land it
+		// in pending_review ("待审核") instead — UNLESS this issue already has
+		// a blocked ReviewItem from an earlier round (auto-fix resubmission),
+		// in which case we keep in_review and automatically start the next round.
+		if requestedStatus == "in_review" {
+			actorTypeForStatus, _ := h.resolveActor(r, userID, workspaceID)
+			if actorTypeForStatus == "agent" && h.ReviewService != nil {
+				if !h.ReviewService.HasBlockedReviewForIssue(r.Context(), prevIssue.WorkspaceID, prevIssue.ID) {
+					if err := h.ReviewService.EnsurePendingReviewStatus(r.Context(), prevIssue.WorkspaceID); err == nil &&
+						h.workflowAcceptsPendingReview(r.Context(), prevIssue.WorkspaceID, prevIssue.ProjectID) {
+						requestedStatus = service.PendingReviewStatusKey
+					}
+				}
+			}
+		}
+		statusKey, _, ok := h.resolveIssueStatusKeyKind(w, r, prevIssue.WorkspaceID, requestedStatus)
 		if !ok {
 			return
 		}
@@ -4901,6 +4935,10 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		updatedPayload["workflow_handoff"] = workflowHandoffPayload(issue, handoff, h.workflowHandoffBrief(r.Context(), issue, handoff), willRun)
 	}
 	h.publish(protocol.EventIssueUpdated, workspaceID, actorType, actorID, updatedPayload)
+	if req.Status != nil && *req.Status == "in_review" && issue.Status == "in_review" && prevIssue.Status != "in_review" &&
+		actorType == "agent" && h.ReviewService != nil {
+		h.ReviewService.TriggerNextRoundIfBlocked(r.Context(), issue, parseUUID(userID))
+	}
 	if attachmentsChanged {
 		// The full owner snapshot must be admitted before an auxiliary event at
 		// the same revision. Otherwise clients advance only the revision here and

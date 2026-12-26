@@ -44,6 +44,7 @@ type InboxItemResponse struct {
 	IssueStatus     *string `json:"issue_status"`
 	IssuePriority   *string `json:"issue_priority"`
 	IssueTitle      *string `json:"issue_title"`
+	IssueParentID   *string `json:"issue_parent_id"`
 	// Issue fields the inbox filters match on. List rows always carry them
 	// (an empty label list included), which is how a client tells a server
 	// that supports those filters from an older one.
@@ -170,6 +171,7 @@ func inboxRowToResponse(r db.ListInboxItemsRow, issuePrefix string) InboxItemRes
 		IssueStatus:       textToPtr(r.IssueStatus),
 		IssuePriority:     textToPtr(r.IssuePriority),
 		IssueTitle:        textToPtr(r.IssueTitle),
+		IssueParentID:     uuidToPtr(r.IssueParentID),
 		IssueProjectID:    uuidToPtr(r.IssueProjectID),
 		IssueAssigneeType: textToPtr(r.IssueAssigneeType),
 		IssueAssigneeID:   uuidToPtr(r.IssueAssigneeID),
@@ -211,6 +213,7 @@ func (h *Handler) enrichInboxResponse(ctx context.Context, resp InboxItemRespons
 		resp.IssuePriority = &p
 		title := issue.Title
 		resp.IssueTitle = &title
+		resp.IssueParentID = uuidToPtr(issue.ParentIssueID)
 		resp.IssueProjectID = uuidToPtr(issue.ProjectID)
 		resp.IssueAssigneeType = textToPtr(issue.AssigneeType)
 		resp.IssueAssigneeID = uuidToPtr(issue.AssigneeID)

@@ -1802,6 +1802,10 @@ func (h *Handler) deleteWorkspaceDataTimed(ctx context.Context, wsID pgtype.UUID
 			},
 		},
 		{
+			name: "delete reviews",
+			run:  func() error { return qtx.DeleteWorkspaceReviews(ctx, wsID) },
+		},
+		{
 			name: "delete pull requests",
 			run:  func() error { return qtx.DeleteWorkspacePullRequests(ctx, wsID) },
 		},

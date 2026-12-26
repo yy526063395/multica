@@ -44,6 +44,13 @@ import type { AppMenuCommand } from "../shared/app-menu";
 import type { TrayActiveTaskSummary } from "../shared/daemon-tray";
 import type { ThemeMode } from "../shared/window-chrome";
 import type {
+  DynamicIslandAction,
+  DynamicIslandAlertPayload,
+  DynamicIslandKind,
+  DynamicIslandPreferences,
+  DynamicIslandSnapshot,
+} from "../shared/dynamic-island";
+import type {
   VoiceHistoryAudio,
   VoiceHistoryEntry,
   VoiceHistorySaveRequest,
@@ -66,6 +73,8 @@ interface DesktopAPI {
   setLocale?: (locale: string) => void;
   /** Subscribe to OS language changes detected after boot. Returns an unsubscribe function. */
   onSystemLocaleChanged: (callback: (locale: string) => void) => () => void;
+  /** Subscribe to resolved in-app locale changes broadcast by main. */
+  onAppLocaleChanged?: (callback: (locale: string) => void) => () => void;
   /** Validated runtime endpoint config, or a blocking config error. */
   runtimeConfig: RuntimeConfigResult;
   /** Main tabbed window or a dedicated issue-only window. */
@@ -114,6 +123,16 @@ interface DesktopAPI {
     title: string;
     body: string;
   }) => void;
+  /** Push an intervention or completion reminder to the Desktop Dynamic Island. */
+  showDynamicIslandAlert?: (payload: DynamicIslandAlertPayload) => void;
+  dynamicIsland?: {
+    getState: () => Promise<DynamicIslandSnapshot>;
+    onStateChanged: (callback: (snapshot: DynamicIslandSnapshot) => void) => () => void;
+    sendAction: (action: DynamicIslandAction) => void;
+    getPreferences: () => Promise<DynamicIslandPreferences>;
+    setEnabled: (enabled: boolean) => Promise<DynamicIslandPreferences>;
+    preview: (kind: DynamicIslandKind) => Promise<void>;
+  };
   getWindowForeground: () => Promise<boolean>;
   onWindowForegroundChanged: (callback: (foreground: boolean) => void) => () => void;
   /** Whether this window is currently in native OS fullscreen (synchronous). */

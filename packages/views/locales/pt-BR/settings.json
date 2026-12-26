@@ -1764,6 +1764,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "Dynamic Island na área de trabalho",
+      "description": "Mostra um lembrete flutuante no topo da tela quando uma demanda precisa da sua ação ou é concluída.",
+      "region_label": "Dynamic Island na área de trabalho",
+      "preview_attention": "Visualizar intervenção",
+      "preview_completed": "Visualizar conclusão",
+      "save_failed": "Não foi possível salvar a configuração da Dynamic Island.",
+      "kind": {
+        "needs_attention": "Precisa de atenção",
+        "completed": "Concluído"
+      },
+      "reasons": {
+        "question": "Aguardando sua resposta",
+        "blocked": "Bloqueado aguardando você",
+        "task_failed": "Execução falhou",
+        "review_requested": "Revisão solicitada",
+        "pending_review": "Pronto para revisão",
+        "app_action": "Aguardando aprovação",
+        "mentioned": "Mencionou você",
+        "assigned": "Atribuído a você",
+        "action_required": "Ação necessária",
+        "issue_done": "Demanda concluída",
+        "ready_for_review": "Entregue para validação",
+        "task_completed": "Tarefa concluída",
+        "children_done": "Subtarefas concluídas",
+        "blockers_done": "Bloqueios resolvidos",
+        "quick_create_done": "Item criado"
+      },
+      "actions": {
+        "open_attention": "Responder agora",
+        "open_completed": "Ver resultado",
+        "collapse": "Recolher",
+        "expand": "Expandir detalhes",
+        "dismiss": "Dispensar lembrete",
+        "dismiss_all": "Limpar tudo",
+        "previous": "Lembrete anterior",
+        "next": "Próximo lembrete"
+      }
     }
   },
   "members": {

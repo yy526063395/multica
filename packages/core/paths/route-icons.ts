@@ -27,6 +27,7 @@ export type RouteIconName =
   | "FolderKanban"
   | "Layers"
   | "Zap"
+  | "ShieldCheck"
   | "Bot"
   | "Users"
   | "BarChart3"

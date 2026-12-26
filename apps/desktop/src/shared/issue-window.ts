@@ -2,6 +2,7 @@ import {
   parseWorkspaceSlug,
   readWorkspaceWindowSlug,
 } from "./workspace-window";
+import { DYNAMIC_ISLAND_WINDOW_ARGUMENT } from "./dynamic-island";
 
 export const ISSUE_WINDOW_ARGUMENT_PREFIX = "--multica-issue-window=";
 
@@ -25,10 +26,12 @@ export type IssueWindowContext = IssueWindowRequest & {
  * restored for; without it the window resumes the persisted active workspace.
  */
 export type MainWindowContext = { kind: "main"; workspaceSlug?: string };
+export type IslandWindowContext = { kind: "island" };
 
 export type DesktopWindowContext =
   | MainWindowContext
-  | IssueWindowContext;
+  | IssueWindowContext
+  | IslandWindowContext;
 
 /**
  * Validate renderer-controlled input before it can become a BrowserWindow
@@ -111,6 +114,9 @@ export function encodeIssueWindowArgument(request: IssueWindowRequest): string {
 export function readDesktopWindowContext(
   argv: readonly string[],
 ): DesktopWindowContext {
+  if (argv.includes(DYNAMIC_ISLAND_WINDOW_ARGUMENT)) {
+    return { kind: "island" };
+  }
   const workspaceSlug = readWorkspaceWindowSlug(argv);
   const main: MainWindowContext = workspaceSlug
     ? { kind: "main", workspaceSlug }

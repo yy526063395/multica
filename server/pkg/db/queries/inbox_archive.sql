@@ -116,6 +116,7 @@ WITH active_issue AS MATERIALIZED (
 )
 SELECT sqlc.embed(i), selected.issue_status, selected.issue_priority,
        iss.title AS issue_title,
+       iss.parent_issue_id AS issue_parent_id,
        iss.number AS issue_number,
        iss.project_id AS issue_project_id,
        iss.assignee_type AS issue_assignee_type,

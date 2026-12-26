@@ -858,17 +858,30 @@ describe("handleInboxNew", () => {
     );
   });
 
-  it("honors the SOURCE workspace's mute preference", async () => {
+  it("honors the SOURCE workspace's mute preference for OS banners while still notifying Dynamic Island", async () => {
     const qc = createQueryClient();
     qc.setQueryData<Workspace[]>(workspaceKeys.list(), [workspace()]);
     qc.setQueryData(notificationPreferenceKeys.all("ws-a"), {
       preferences: { system_notifications: "muted" },
     });
-    const showNotification = stubDesktopAPI();
+    const showNotification = vi.fn();
+    const showDynamicIslandAlert = vi.fn();
+    (globalThis as Record<string, unknown>).desktopAPI = {
+      showNotification,
+      showDynamicIslandAlert,
+    };
 
     await handleInboxNew(qc, inboxItem());
 
     expect(showNotification).not.toHaveBeenCalled();
+    expect(showDynamicIslandAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: "workspace-a",
+        itemId: "item-1",
+        kind: "needs_attention",
+        reason: "mentioned",
+      }),
+    );
   });
 
   it("skips the banner for a move to in_progress but still refreshes the inbox", async () => {

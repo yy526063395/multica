@@ -1796,6 +1796,45 @@
       "toast_cleaned": "Freed {{size}} across {{count}} items",
       "toast_cleaned_partial": "Freed {{size}} across {{count}} items ({{failed}} skipped: {{error}})",
       "toast_clean_failed": "Cleanup failed: {{error}}"
+    },
+    "dynamic_island": {
+      "title": "Dynamic Island на рабочем столе",
+      "description": "Показывает плавающее напоминание вверху экрана, когда требуется ваше участие или задача завершена.",
+      "region_label": "Dynamic Island на рабочем столе",
+      "preview_attention": "Тест: нужно участие",
+      "preview_completed": "Тест: завершено",
+      "save_failed": "Не удалось сохранить настройку Dynamic Island.",
+      "kind": {
+        "needs_attention": "Нужно участие",
+        "completed": "Завершено"
+      },
+      "reasons": {
+        "question": "Ожидает вашего ответа",
+        "blocked": "Заблокировано, нужна помощь",
+        "task_failed": "Сбой выполнения",
+        "review_requested": "Запрошена проверка",
+        "pending_review": "Ожидает проверки",
+        "app_action": "Ожидает подтверждения",
+        "mentioned": "Упомянул вас",
+        "assigned": "Назначено вам",
+        "action_required": "Требуется действие",
+        "issue_done": "Задача завершена",
+        "ready_for_review": "Передано на приёмку",
+        "task_completed": "Выполнение завершено",
+        "children_done": "Подзадачи выполнены",
+        "blockers_done": "Блокеры сняты",
+        "quick_create_done": "Задача создана"
+      },
+      "actions": {
+        "open_attention": "Ответить",
+        "open_completed": "Открыть результат",
+        "collapse": "Свернуть",
+        "expand": "Развернуть",
+        "dismiss": "Скрыть напоминание",
+        "dismiss_all": "Очистить все",
+        "previous": "Предыдущее напоминание",
+        "next": "Следующее напоминание"
+      }
     }
   },
   "members": {

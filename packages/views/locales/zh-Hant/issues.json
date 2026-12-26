@@ -664,7 +664,17 @@
       "created_for": "{{creator}} 代表 {{requester}} 建立於 {{date}}",
       "created_at": "建立於 {{time}}",
       "updated_at": "更新於 {{time}}"
-    }
+    },
+    "start_review": "發起審核",
+    "start_review_tooltip": "自動建立審核任務（程式碼審核專家 + 瀏覽器功能測試助手）",
+    "start_review_success": "已自動建立審核任務，狀態已切換為審核中",
+    "start_review_error": "發起審核失敗，請稍後再試",
+    "review_panel_title": "審核進度",
+    "review_panel_live": "即時同步",
+    "review_panel_rerun": "重新發起審核",
+    "review_panel_idle_title": "待審核 - 點擊審核後進入審核中並啟動流程",
+    "review_panel_idle_desc": "執行智能體已完成交付，目前處於待審核。點擊按鈕或頂部審核圖示後，任務將切換為審核中並並行啟動程式碼審核專家與瀏覽器功能測試助手。",
+    "review_panel_start_now": "立即啟動審核與測試"
   },
   "timeline": {
     "loading": "載入中…",
@@ -2016,7 +2026,9 @@
       "all_issues": "全部任務",
       "my_work": "我的工作",
       "working": "執行中",
-      "subscribed": "已訂閱"
+      "subscribed": "已訂閱",
+      "in_review": "審核中",
+      "pending_review": "待審核"
     },
     "untitled": "未命名檢視",
     "copy_name": "{{name}}（副本）",

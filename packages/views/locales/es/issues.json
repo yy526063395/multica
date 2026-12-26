@@ -654,7 +654,17 @@
       "created_for": "Creada por {{creator}} en nombre de {{requester}} · {{date}}",
       "created_at": "Creada: {{time}}",
       "updated_at": "Actualizada: {{time}}"
-    }
+    },
+    "start_review": "Iniciar revision",
+    "start_review_tooltip": "Crear tarea de revision automatica (revisor de codigo + probador de navegador)",
+    "start_review_success": "Revision creada y estado cambiado a En revision",
+    "start_review_error": "No se pudo iniciar la revision",
+    "review_panel_title": "Progreso de revision",
+    "review_panel_live": "En vivo",
+    "review_panel_rerun": "Volver a revisar",
+    "review_panel_idle_title": "Pendiente de revision - listo para iniciar",
+    "review_panel_idle_desc": "El trabajo fue entregado y espera revision. Haz clic para pasar a En revision y ejecutar en paralelo el revisor de codigo y el probador de navegador.",
+    "review_panel_start_now": "Iniciar revision IA y prueba"
   },
   "timeline": {
     "loading": "Cargando...",
@@ -2105,7 +2115,9 @@
       "all_issues": "Todas las tareas",
       "my_work": "Mi trabajo",
       "working": "En ejecución",
-      "subscribed": "Suscritas"
+      "subscribed": "Suscritas",
+      "in_review": "En revision",
+      "pending_review": "Pendiente de revision"
     },
     "untitled": "Vista sin título",
     "copy_name": "{{name}} (copia)",

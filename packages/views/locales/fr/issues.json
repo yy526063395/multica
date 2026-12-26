@@ -675,7 +675,17 @@
       "created_for": "Créée par {{creator}} au nom de {{requester}} · {{date}}",
       "created_at": "Créée : {{time}}",
       "updated_at": "Mise à jour : {{time}}"
-    }
+    },
+    "start_review": "Lancer la revue",
+    "start_review_tooltip": "Creer une tache de revue automatique (revue de code + test navigateur)",
+    "start_review_success": "Revue creee et statut passe a En revue",
+    "start_review_error": "Impossible de lancer la revue",
+    "review_panel_title": "Progression de la revue",
+    "review_panel_live": "En direct",
+    "review_panel_rerun": "Relancer la revue",
+    "review_panel_idle_title": "En attente de revue - pret a lancer",
+    "review_panel_idle_desc": "Le travail a ete livre et attend une revue. Cliquez pour passer en revue et lancer en parallele l'expert revue de code et le testeur navigateur.",
+    "review_panel_start_now": "Lancer la revue IA et le test"
   },
   "timeline": {
     "loading": "Chargement...",
@@ -2105,7 +2115,9 @@
       "all_issues": "Toutes les tâches",
       "my_work": "Mon travail",
       "working": "En cours d'exécution",
-      "subscribed": "Abonnements"
+      "subscribed": "Abonnements",
+      "in_review": "En revue",
+      "pending_review": "En attente de revue"
     },
     "untitled": "Vue sans titre",
     "copy_name": "{{name}} (copie)",

@@ -99,3 +99,120 @@ html[data-titlebar-overlay="true"] {
 @source "../../../../../packages/views/**/*.{ts,tsx}";
 @source "../../../../../packages/ee/**/*.{ts,tsx}";
 @source "./**/*.tsx";
+
+/* Desktop Dynamic Island — Apple HIG obsidian capsule surface, tinted key line,
+   high-contrast ink (>= 9.5:1 on #0A0A0C), and reduced-motion / high-contrast
+   fallbacks. */
+.dynamic-island-surface {
+  --island-bg: #0a0a0c;
+  --island-ink: #f5f5f7;
+  --island-ink-secondary: #b4b4be;
+  --island-keyline-attention: rgba(255, 159, 10, 0.44);
+  --island-keyline-completed: rgba(48, 209, 88, 0.44);
+  --island-attention-accent: #ffb340;
+  --island-attention-pill: rgba(255, 159, 10, 0.16);
+  --island-attention-cta-bg: #ff9f0a;
+  --island-attention-cta-hover: #ffb340;
+  --island-completed-accent: #4ade80;
+  --island-completed-pill: rgba(48, 209, 88, 0.16);
+  --island-completed-cta-bg: #30d158;
+  --island-completed-cta-hover: #4ade80;
+  --island-subtle-bg: rgba(255, 255, 255, 0.09);
+  --island-subtle-hover: rgba(255, 255, 255, 0.16);
+  background-color: var(--island-bg);
+  color: var(--island-ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dynamic-island-surface[data-kind="needs_attention"] {
+  border-color: var(--island-keyline-attention);
+}
+
+.dynamic-island-surface[data-kind="completed"] {
+  border-color: var(--island-keyline-completed);
+}
+
+.dynamic-island-ink-secondary {
+  color: var(--island-ink-secondary);
+}
+
+.dynamic-island-badge-attention {
+  background-color: var(--island-attention-pill);
+  color: var(--island-attention-accent);
+}
+
+.dynamic-island-badge-completed {
+  background-color: var(--island-completed-pill);
+  color: var(--island-completed-accent);
+}
+
+.dynamic-island-cta-attention {
+  background-color: var(--island-attention-cta-bg);
+  color: #0a0a0c;
+}
+
+.dynamic-island-cta-attention:hover {
+  background-color: var(--island-attention-cta-hover);
+}
+
+.dynamic-island-cta-completed {
+  background-color: var(--island-completed-cta-bg);
+  color: #0a0a0c;
+}
+
+.dynamic-island-cta-completed:hover {
+  background-color: var(--island-completed-cta-hover);
+}
+
+.dynamic-island-subtle-btn {
+  background-color: var(--island-subtle-bg);
+  color: var(--island-ink);
+}
+
+.dynamic-island-subtle-btn:hover {
+  background-color: var(--island-subtle-hover);
+}
+
+.dynamic-island-icon-btn {
+  color: var(--island-ink-secondary);
+}
+
+.dynamic-island-icon-btn:hover {
+  background-color: var(--island-subtle-bg);
+  color: var(--island-ink);
+}
+
+@keyframes dynamic-island-pulse-ring {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.22);
+  }
+}
+
+.dynamic-island-pulse {
+  animation: dynamic-island-pulse-ring 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dynamic-island-pulse {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .dynamic-island-surface[data-kind="needs_attention"] {
+    border-color: #ffb340;
+  }
+  .dynamic-island-surface[data-kind="completed"] {
+    border-color: #4ade80;
+  }
+}
