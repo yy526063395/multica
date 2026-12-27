@@ -29,14 +29,12 @@ const INITIAL_STATUS: RelayStatus = {
   error: null,
 };
 
-export function RemoteConnectDialog({
-  open,
-  onOpenChange,
+export function RemoteConnectPanel({
   targetApiUrl,
+  active = true,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   targetApiUrl: string;
+  active?: boolean;
 }) {
   const workspace = useCurrentWorkspace();
   const [relayUrl, setRelayUrl] = useState(DEFAULT_RELAY_URL);
@@ -57,7 +55,7 @@ export function RemoteConnectDialog({
   }, []);
 
   useEffect(() => {
-    if (!open || !status.pairCode || !status.relayUrl) {
+    if (!active || !status.pairCode || !status.relayUrl) {
       setQrDataUrl(null);
       return;
     }
@@ -73,7 +71,7 @@ export function RemoteConnectDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, status.pairCode, status.relayUrl]);
+  }, [active, status.pairCode, status.relayUrl]);
 
   const getCurrentAuthToken = () => {
     try {
@@ -133,79 +131,96 @@ export function RemoteConnectDialog({
           : "未连接";
 
   return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        通过外网中继服务反向转发请求，PC 无需公网 IP。手机扫码后将绑定当前空间{" "}
+        <span className="font-medium text-foreground">
+          {workspace?.name ?? workspace?.slug ?? "—"}
+        </span>
+        。
+      </p>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-muted-foreground">
+          中继服务地址
+        </label>
+        <div className="flex gap-2">
+          <Input
+            value={relayUrl}
+            onChange={(e) => setRelayUrl(e.target.value)}
+            placeholder={DEFAULT_RELAY_URL}
+          />
+          {status.state === "connected" || status.state === "connecting" ? (
+            <Button variant="outline" onClick={handleStop}>
+              断开
+            </Button>
+          ) : (
+            <Button onClick={handleStart}>生成二维码</Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-muted-foreground">状态：{stateLabel}</span>
+        {status.lastPairedDevice ? (
+          <span className="text-emerald-600 dark:text-emerald-400">
+            最近配对：{status.lastPairedDevice}
+          </span>
+        ) : null}
+      </div>
+
+      {status.error ? (
+        <p className="text-xs text-destructive">{status.error}</p>
+      ) : null}
+
+      {status.state === "connected" && qrDataUrl ? (
+        <div className="flex flex-col items-center gap-3 rounded-lg border bg-background p-4">
+          <img
+            src={qrDataUrl}
+            alt="Remote Connect QR Code"
+            className="h-[220px] w-[220px] rounded bg-white p-2"
+          />
+          <div className="flex w-full items-center justify-between gap-2 text-xs">
+            <code className="truncate rounded bg-muted px-2 py-1 font-mono">
+              {status.pairCode}
+            </code>
+            <div className="flex gap-1.5 shrink-0">
+              <Button size="sm" variant="outline" onClick={handleCopyCode}>
+                {copied ? "已复制" : "复制配对码"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleRefresh}>
+                刷新二维码
+              </Button>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground text-center">
+            配对码为一次性随机码（10 分钟内有效）。手机 App 点击「扫码连接」扫描即可绑定此空间。
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function RemoteConnectDialog({
+  open,
+  onOpenChange,
+  targetApiUrl,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  targetApiUrl: string;
+}) {
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>远程连接（手机扫码绑定空间）</DialogTitle>
           <DialogDescription>
-            通过外网中继服务反向转发请求，PC 无需公网 IP。手机扫码后将绑定当前空间{" "}
-            <span className="font-medium text-foreground">
-              {workspace?.name ?? workspace?.slug ?? "—"}
-            </span>
-            。
+            使用手机端扫描二维码，通过外网中继服务安全连接到当前电脑空间。
           </DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">
-              中继服务地址
-            </label>
-            <div className="flex gap-2">
-              <Input
-                value={relayUrl}
-                onChange={(e) => setRelayUrl(e.target.value)}
-                placeholder={DEFAULT_RELAY_URL}
-              />
-              {status.state === "connected" || status.state === "connecting" ? (
-                <Button variant="outline" onClick={handleStop}>
-                  断开
-                </Button>
-              ) : (
-                <Button onClick={handleStart}>生成二维码</Button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">状态：{stateLabel}</span>
-            {status.lastPairedDevice ? (
-              <span className="text-emerald-600 dark:text-emerald-400">
-                最近配对：{status.lastPairedDevice}
-              </span>
-            ) : null}
-          </div>
-
-          {status.error ? (
-            <p className="text-xs text-destructive">{status.error}</p>
-          ) : null}
-
-          {status.state === "connected" && qrDataUrl ? (
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-background p-4">
-              <img
-                src={qrDataUrl}
-                alt="Remote Connect QR Code"
-                className="h-[220px] w-[220px] rounded bg-white p-2"
-              />
-              <div className="flex w-full items-center justify-between gap-2 text-xs">
-                <code className="truncate rounded bg-muted px-2 py-1 font-mono">
-                  {status.pairCode}
-                </code>
-                <div className="flex gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" onClick={handleCopyCode}>
-                    {copied ? "已复制" : "复制配对码"}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={handleRefresh}>
-                    刷新二维码
-                  </Button>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground text-center">
-                配对码为一次性随机码（10 分钟内有效）。手机 App 点击「扫码连接」扫描即可绑定此空间。
-              </p>
-            </div>
-          ) : null}
-        </div>
+        <RemoteConnectPanel targetApiUrl={targetApiUrl} active={open} />
       </DialogContent>
     </Dialog>
   );

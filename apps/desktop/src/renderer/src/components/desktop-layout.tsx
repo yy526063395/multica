@@ -43,6 +43,7 @@ import {
 } from "@multica/views/layout";
 import { SearchCommand } from "@multica/views/search";
 import { FloatingChat } from "@multica/views/chat/floating-chat";
+import { Smartphone } from "@multica/ui/icons";
 import { RemoteConnectDialog } from "./remote-connect-dialog";
 import { canUseFloatingChatSurface } from "@multica/views/chat/floating-chat-visibility";
 import { StarPrompt } from "@multica/views/star-prompt";
@@ -662,6 +663,20 @@ export function DesktopShell() {
   useNavigationInputBindings();
   const [daemonLogsOpen, setDaemonLogsOpen] = useState(false);
   const [remoteConnectOpen, setRemoteConnectOpen] = useState(false);
+  const railFooter = (
+    <div className="flex flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={() => setRemoteConnectOpen(true)}
+        title="远程连接（扫码）"
+        aria-label="远程连接（扫码）"
+        className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <Smartphone className="size-4" />
+      </button>
+      <UpdateRailEntry />
+    </div>
+  );
 
   // Reactive read of current workspace slug from the platform singleton.
   // On first mount, it is null until WorkspaceRouteLayout (inside the tab
@@ -759,9 +774,9 @@ export function DesktopShell() {
                           <V1Sidebar
                             flushTop
                             showCollapseButton={false}
-                            footerSlot={<UpdateRailEntry />}
+                            footerSlot={railFooter}
                           />
-                          <V1CompactNavSheet footerSlot={<UpdateRailEntry />} />
+                          <V1CompactNavSheet footerSlot={railFooter} />
                         </>
                       ) : (
                         <>
@@ -775,13 +790,13 @@ export function DesktopShell() {
                           {slug && (
                             <AppRail
                               topSlot={<RailTopSpacer />}
-                              footerSlot={<UpdateRailEntry />}
+                              footerSlot={railFooter}
                               // The card starts right under the top bar; 10px centres
                               // the 28px workspace tile on the card's 48px header band.
                               className="hidden pt-[10px] md:flex"
                             />
                           )}
-                          {slug && <CompactNavSheet railFooterSlot={<UpdateRailEntry />} />}
+                          {slug && <CompactNavSheet railFooterSlot={railFooter} />}
                         </>
                       )}
                       {/* Right side: header (classic) + content card + bottom bar (classic) */}
