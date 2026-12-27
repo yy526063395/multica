@@ -89,6 +89,8 @@ interface LoginPageProps {
    * offers it to an account whose only method is one.
    */
   onBrowserLogin?: () => void;
+  /** Optional private desktop login: completes the email factor without an OTP input. */
+  onEmailLogin?: (email: string) => Promise<void>;
   /** Slot rendered at the bottom of the sign-in card, below the
    *  Google button. The web shell uses it for a "Prefer the desktop
    *  app?" prompt; desktop omits it (a download prompt inside the app
@@ -106,6 +108,7 @@ export function LoginPage({
   onTokenObtained,
   onGoogleLogin,
   onBrowserLogin,
+  onEmailLogin,
   extra,
 }: LoginPageProps) {
   const { t } = useT("auth");
@@ -203,33 +206,6 @@ export function LoginPage({
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  const handleSendCode = useCallback(
-    async (e?: React.FormEvent) => {
-      e?.preventDefault();
-      if (!email) {
-        setError(t(($) => $.common.email_required));
-        return;
-      }
-      setLoading(true);
-      setError("");
-      try {
-        await useAuthStore.getState().sendCode(email);
-        setStep("code");
-        setCode("");
-        setCooldown(60);
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : `${t(($) => $.errors.send_failed)} ${t(($) => $.errors.server_unreachable)}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [email, t],
-  );
-
   // What follows a sign-in, whichever step completed it (the email code, or
   // the second step when the account has two-step verification on).
 
@@ -260,6 +236,44 @@ export function LoginPage({
     onTokenObtained?.();
     onSuccess();
   }, [qc, onTokenObtained, onSuccess]);
+
+  const handleSendCode = useCallback(
+    async (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (!email) {
+        setError(t(($) => $.common.email_required));
+        return;
+      }
+      setLoading(true);
+      setError("");
+      try {
+        if (onEmailLogin && !cliCallback) {
+          await onEmailLogin(email);
+          await continueSignedIn();
+          return;
+        }
+        await useAuthStore.getState().sendCode(email);
+        setStep("code");
+        setCode("");
+        setCooldown(60);
+      } catch (err) {
+        const challenge = twoFactorChallengeFromError(err);
+        if (challenge) {
+          setTwoFactor(challenge);
+          setStep("two_factor");
+          return;
+        }
+        setError(
+          err instanceof Error
+            ? err.message
+            : `${t(($) => $.errors.send_failed)} ${t(($) => $.errors.server_unreachable)}`,
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [email, t, onEmailLogin, cliCallback, continueSignedIn],
+  );
 
   const handleVerify = useCallback(
     async (value: string) => {
@@ -581,7 +595,7 @@ export function LoginPage({
                     {t(($) => $.signin.title)}
                   </CardTitle>
                   <CardDescription>
-                    {t(($) => $.signin.description)}
+                    {onEmailLogin ? "输入邮箱登录本机服务，无需填写验证码" : t(($) => $.signin.description)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -620,9 +634,9 @@ export function LoginPage({
                     size="lg"
                     disabled={!email || loading || passkeyPending}
                   >
-                    {loading
-                      ? t(($) => $.signin.sending)
-                      : t(($) => $.signin.continue)}
+                    {onEmailLogin
+                      ? (loading ? "正在登录…" : "登录")
+                      : (loading ? t(($) => $.signin.sending) : t(($) => $.signin.continue))}
                   </Button>
                   {(google || onGoogleLogin) && (
                     <Button

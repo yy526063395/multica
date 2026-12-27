@@ -25,6 +25,8 @@ export default function Login() {
   const qc = useQueryClient();
   const sendCode = useAuthStore((s) => s.sendCode);
   const spaces = useRelaySpacesStore((s) => s.spaces);
+  const activeSpaceId = useRelaySpacesStore((s) => s.activeSpaceId);
+  const canSignIn = Boolean(activeSpaceId || api.getBaseUrl());
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,41 +89,44 @@ export default function Login() {
                 {t("login.title")}
               </Text>
               <Text className="text-sm text-muted-foreground text-center">
-                {t("login.subtitle")}
+                {canSignIn
+                  ? t("login.subtitle")
+                  : "扫描电脑端二维码，自动获取中继地址。支持移动网络，无需同一 WiFi。"}
               </Text>
             </View>
           </View>
 
-          <View className="gap-3">
-            <TextField
-              autoCapitalize="none"
-              autoComplete="email"
-              autoFocus
-              keyboardType="email-address"
-              placeholder={t("login.email_placeholder")}
-              value={email}
-              onChangeText={setEmail}
-              onSubmitEditing={onSubmit}
-              returnKeyType="send"
-              editable={!submitting}
-              invalid={!!error}
-            />
-            {error ? (
-              <Text className="text-sm text-destructive">{error}</Text>
-            ) : null}
-          </View>
-
-          <Button
-            size="lg"
-            disabled={submitting || !email.trim()}
-            onPress={onSubmit}
-          >
-            <Text>{submitting ? t("login.sending") : t("login.send_code")}</Text>
-          </Button>
+          {canSignIn ? (
+            <View className="gap-3">
+              <TextField
+                autoCapitalize="none"
+                autoComplete="email"
+                autoFocus
+                keyboardType="email-address"
+                placeholder={t("login.email_placeholder")}
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={onSubmit}
+                returnKeyType="send"
+                editable={!submitting}
+                invalid={!!error}
+              />
+              <Button
+                size="lg"
+                disabled={submitting || !email.trim()}
+                onPress={onSubmit}
+              >
+                <Text>{submitting ? t("login.sending") : t("login.send_code")}</Text>
+              </Button>
+            </View>
+          ) : null}
+          {error ? (
+            <Text className="text-sm text-destructive">{error}</Text>
+          ) : null}
 
           <View className="pt-2 border-t border-border gap-2">
             <Button
-              variant="outline"
+              variant={canSignIn ? "outline" : "default"}
               size="lg"
               disabled={submitting}
               onPress={() => router.push("/scan-qr")}

@@ -331,6 +331,32 @@ func TestVerifyCodeWithoutLiveCodeDoesNotLockEmail(t *testing.T) {
 	}
 }
 
+func TestDevVerificationCodeSupportsEightDigitsOnlyInDevelopment(t *testing.T) {
+	for _, tt := range []struct {
+		name, env, configured, submitted string
+		want                             bool
+	}{
+		{"eight digits local", "development", "88888888", "88888888", true},
+		{"legacy six digits", "development", "888888", "888888", true},
+		{"wrong code", "development", "88888888", "12345678", false},
+		{"production", "production", "88888888", "88888888", false},
+		{"staging", "staging", "88888888", "88888888", false},
+		{"not digits", "development", "abcdefgh", "abcdefgh", false},
+		{"wrong length", "development", "8888888", "8888888", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("APP_ENV", tt.env)
+			t.Setenv(devVerificationCodeEnv, tt.configured)
+			if got := isDevVerificationCode(tt.submitted); got != tt.want {
+				t.Fatalf("isDevVerificationCode() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+	if isSixDigitCode("88888888") {
+		t.Fatal("normal OTP validator must remain six digits")
+	}
+}
+
 func TestVerifyCodeDevCodeAllowlistEnforced(t *testing.T) {
 	t.Setenv(devVerificationCodeEnv, "888888")
 

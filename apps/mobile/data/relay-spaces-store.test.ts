@@ -11,6 +11,7 @@ vi.mock("expo-secure-store", () => ({
   }),
 }));
 
+import { buildRelayQrPayload } from "../../desktop/src/shared/relay-types";
 import {
   getRelayApiBaseUrl,
   parseRelayQrPayload,
@@ -40,6 +41,27 @@ describe("relay-spaces-store", () => {
     expect(parseRelayQrPayload("not-json")).toBeNull();
     expect(parseRelayQrPayload(JSON.stringify({ relay: "ftp://bad", pairCode: "x" }))).toBeNull();
   });
+
+  it.each(["http://relay.example.test:8080", "https://other-relay.example.test:9443"])(
+    "uses the PC QR address without a built-in relay default (%s)",
+    async (relayUrl) => {
+      const qr = buildRelayQrPayload(`${relayUrl}/`, "one-time-pair-code");
+      const parsed = parseRelayQrPayload(qr);
+      expect(parsed).toEqual({ v: 1, relay: relayUrl, pairCode: "one-time-pair-code" });
+      const space = await useRelaySpacesStore.getState().bindAndActivateSpace({
+        relayUrl: parsed!.relay,
+        tunnelId: "paired-pc",
+        relayToken: "relay-token",
+        hostName: "Mac",
+        workspaceSlug: "local-space",
+        workspaceName: "Local Space",
+        authToken: "",
+      });
+      expect(getRelayApiBaseUrl(space)).toBe(`${relayUrl}/t/paired-pc`);
+      useRelaySpacesStore.setState({ spaces: [], activeSpaceId: null, hydrated: false });
+      expect((await useRelaySpacesStore.getState().hydrate())?.relayUrl).toBe(relayUrl);
+    },
+  );
 
   it("computes relay API base URL cleanly", () => {
     expect(

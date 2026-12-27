@@ -172,8 +172,15 @@ func isDevVerificationCode(code string) bool {
 	}
 
 	devCode := strings.TrimSpace(os.Getenv(devVerificationCodeEnv))
-	if !isSixDigitCode(devCode) {
+	// Private development instances may use a six- or eight-digit fixed code.
+	// Keep the normal email OTP and second-factor validators unchanged.
+	if len(devCode) != 6 && len(devCode) != 8 {
 		return false
+	}
+	for _, ch := range devCode {
+		if ch < '0' || ch > '9' {
+			return false
+		}
 	}
 
 	return subtle.ConstantTimeCompare([]byte(code), []byte(devCode)) == 1

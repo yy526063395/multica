@@ -143,14 +143,9 @@ import { createRequestId } from "@/lib/request-id";
 import { buildCommentUpdateBody } from "./revision";
 import { setAttachmentBaseUrl } from "@/lib/attachment-url";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-if (!API_URL) {
-  throw new Error(
-    "EXPO_PUBLIC_API_URL is not set. Add it to the apps/mobile env file for " +
-      "the variant you are running (see apps/mobile/README.md).",
-  );
-}
+// Optional for direct-connect development. QR-only builds start without a
+// server address; pairing sets the relay tunnel URL before any API request.
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
 
 export interface LoginResponse {
   token: string;
@@ -239,6 +234,9 @@ class ApiClient {
     path: string,
     init: RequestInit & { signal?: AbortSignal } = {},
   ): Promise<T> {
+    if (!this.baseUrl) {
+      throw new ApiError("请先扫描电脑端二维码，连接远程空间", 0);
+    }
     const rid = createRequestId();
     const start = Date.now();
     const method = init.method ?? "GET";
@@ -1387,6 +1385,9 @@ class ApiClient {
     asset: FileAsset,
     opts?: { issueId?: string; commentId?: string },
   ): Promise<Attachment> {
+    if (!this.baseUrl) {
+      throw new ApiError("请先扫描电脑端二维码，连接远程空间", 0);
+    }
     const rid = createRequestId();
     const start = Date.now();
     const path = "/api/upload-file";

@@ -25,8 +25,6 @@ import {
   useRelaySpacesStore,
 } from "@/data/relay-spaces-store";
 
-const DEFAULT_RELAY_URL = "http://116.62.37.15:8080";
-
 interface ClaimResponse {
   tunnelId: string;
   relayToken: string;
@@ -40,7 +38,7 @@ export default function ScanQrScreen() {
   const qc = useQueryClient();
   const [permission, requestPermission] = useCameraPermissions();
   const [manualMode, setManualMode] = useState(false);
-  const [relayInput, setRelayInput] = useState(DEFAULT_RELAY_URL);
+  const [relayInput, setRelayInput] = useState("");
   const [pairCodeInput, setPairCodeInput] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +162,7 @@ export default function ScanQrScreen() {
               <TextField
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder={DEFAULT_RELAY_URL}
+                placeholder="粘贴电脑端显示的中继地址"
                 value={relayInput}
                 onChangeText={setRelayInput}
               />

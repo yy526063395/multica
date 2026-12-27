@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "./api";
 
-// api.ts refuses to load without a base URL; set it before the import runs.
+// Direct-connect tests use an explicit base URL; QR-only builds may leave it empty.
 vi.hoisted(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
 });
@@ -18,6 +18,46 @@ vi.mock("@/data/workspace-store", () => ({
 
 // The server counts a request against the workspace's rate limit by its id
 // (MUL-11336); a per-call slug for another workspace does not carry it along.
+describe("QR-only connection", () => {
+  afterEach(() => {
+    api.setBaseUrl("https://api.example.test");
+    api.setRelayToken(null);
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("loads without a configured API address", async () => {
+    vi.stubEnv("EXPO_PUBLIC_API_URL", "");
+    vi.resetModules();
+    const { api: freshApi } = await import("./api");
+    expect(freshApi.getBaseUrl()).toBe("");
+  });
+
+  it("does not send requests before pairing supplies an API address", async () => {
+    api.setBaseUrl("");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api.sendCode("localtest@example.com")).rejects.toThrow("请先扫描电脑端二维码");
+    await expect(api.uploadFile({ uri: "file:///photo.jpg", name: "photo.jpg", type: "image/jpeg" }))
+      .rejects.toThrow("请先扫描电脑端二维码");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the paired tunnel and relay token for login requests", async () => {
+    api.setBaseUrl("https://relay.example.test:9443/t/paired-pc/");
+    api.setRelayToken("paired-relay-token");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await api.sendCode("localtest@example.com");
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      "https://relay.example.test:9443/t/paired-pc/auth/send-code",
+      expect.objectContaining({
+        headers: expect.objectContaining({ "X-Relay-Token": "paired-relay-token" }),
+      }),
+    );
+  });
+});
+
 describe("workspace headers", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

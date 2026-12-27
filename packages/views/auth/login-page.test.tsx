@@ -154,6 +154,32 @@ describe("LoginPage", () => {
     configStore.getState().setPasskeySignInAvailable(false);
   });
 
+  it("signs in through the private desktop email callback without an OTP step", async () => {
+    const onEmailLogin = vi.fn().mockResolvedValue(undefined);
+    mockApiListWorkspaces.mockResolvedValue([]);
+    renderWithI18n(<LoginPage onSuccess={onSuccess} onEmailLogin={onEmailLogin} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.type(screen.getByLabelText(/email/i), "localtest@example.com");
+    await user.click(screen.getByRole("button", { name: "登录" }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(onEmailLogin).toHaveBeenCalledWith("localtest@example.com");
+    expect(mockSendCode).not.toHaveBeenCalled();
+    expect(mockVerifyCode).not.toHaveBeenCalled();
+    expect(mockApiListWorkspaces).toHaveBeenCalled();
+    expect(screen.queryByText(/check your email/i)).not.toBeInTheDocument();
+  });
+
+  it("shows private login errors without requesting a manually entered code", async () => {
+    const onEmailLogin = vi.fn().mockRejectedValue(new Error("Local server offline"));
+    renderWithI18n(<LoginPage onSuccess={onSuccess} onEmailLogin={onEmailLogin} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.type(screen.getByLabelText(/email/i), "localtest@example.com");
+    await user.click(screen.getByRole("button", { name: "登录" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Local server offline"));
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText(/check your email/i)).not.toBeInTheDocument();
+  });
+
   // -------------------------------------------------------------------------
   // Email step rendering
   // -------------------------------------------------------------------------

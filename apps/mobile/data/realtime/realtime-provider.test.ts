@@ -7,6 +7,8 @@ const lifecycle = vi.hoisted(() => ({
   clientState: null as unknown,
   setup: undefined as (() => () => void) | undefined,
   onAppState: undefined as ((state: string) => void) | undefined,
+  baseUrl: "https://example.test",
+  activeSpace: null as { id: string; relayUrl: string; tunnelId: string; relayToken: string } | null,
 }));
 
 vi.mock("react", async (importOriginal) => ({
@@ -29,17 +31,19 @@ vi.mock("@react-native-community/netinfo", () => ({
 vi.mock("@/data/auth-store", () => ({ useAuthStore: () => lifecycle.userId }));
 vi.mock("@/data/workspace-store", () => ({ useWorkspaceStore: () => lifecycle.wsSlug }));
 vi.mock("@/data/relay-spaces-store", () => ({
-  useRelaySpacesStore: () => null,
+  useRelaySpacesStore: () => lifecycle.activeSpace,
   getRelayApiBaseUrl: (s: { relayUrl: string; tunnelId: string }) =>
     `${s.relayUrl.replace(/\/+$/, "")}/t/${s.tunnelId}`,
 }));
 vi.mock("@/data/secure-storage", () => ({ getToken: async () => "token" }));
-vi.mock("@/data/api", () => ({ api: { getToken: () => "token" } }));
+vi.mock("@/data/api", () => ({
+  api: { getToken: () => "token", getBaseUrl: () => lifecycle.baseUrl },
+}));
 
 // Run the provider's effect and its actual WSClient, without rendering RN.
 class MockWebSocket {
   static instances: MockWebSocket[] = [];
-  constructor() { MockWebSocket.instances.push(this); }
+  constructor(readonly url: string) { MockWebSocket.instances.push(this); }
   close() {}
 }
 
@@ -52,6 +56,8 @@ describe("RealtimeProvider foreground recovery", () => {
     lifecycle.clientState = null;
     lifecycle.setup = undefined;
     lifecycle.onAppState = undefined;
+    lifecycle.baseUrl = "https://example.test";
+    lifecycle.activeSpace = null;
     MockWebSocket.instances = [];
     vi.stubGlobal("WebSocket", MockWebSocket);
     vi.stubEnv("EXPO_PUBLIC_API_URL", "https://example.test");
@@ -64,6 +70,32 @@ describe("RealtimeProvider foreground recovery", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("does not open a socket before QR pairing supplies a server", async () => {
+    lifecycle.baseUrl = "";
+    vi.stubEnv("EXPO_PUBLIC_API_URL", "");
+    const { RealtimeProvider } = await import("./realtime-provider");
+    RealtimeProvider({ children: null });
+    lifecycle.setup!();
+    await Promise.resolve();
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
+  it("uses the QR-bound relay tunnel for realtime traffic", async () => {
+    lifecycle.baseUrl = "";
+    lifecycle.activeSpace = {
+      id: "paired-space",
+      relayUrl: "https://qr-relay.example.test:9443",
+      tunnelId: "paired-pc",
+      relayToken: "paired-token",
+    };
+    const { RealtimeProvider } = await import("./realtime-provider");
+    RealtimeProvider({ children: null });
+    cleanup = lifecycle.setup!();
+    await Promise.resolve();
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(MockWebSocket.instances[0]?.url).toContain("wss://qr-relay.example.test:9443/t/paired-pc/ws");
   });
 
   it("opens exactly one socket per background or inactive return", async () => {

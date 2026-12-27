@@ -1,8 +1,26 @@
 import { LoginPage } from "@multica/views/auth";
+import { useAuthStore } from "@multica/core/auth";
 import { DragStrip } from "@multica/views/platform";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 
 export function DesktopLoginPage() {
+  const runtimeConfig = window.desktopAPI?.runtimeConfig;
+  let localLogin = false;
+  if (runtimeConfig?.ok) {
+    try {
+      const url = new URL(runtimeConfig.config.apiUrl);
+      localLogin = ["http:", "https:"].includes(url.protocol) &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    } catch {
+      // Invalid or remote servers keep the normal verification flow.
+    }
+  }
+  const handleEmailLogin = async (email: string) => {
+    const auth = useAuthStore.getState();
+    await auth.sendCode(email.trim());
+    await auth.verifyCode(email.trim(), "88888888");
+  };
+
   const handleGoogleLogin = () => {
     // Ask main to mint a one-time nonce and open the web login page in the
     // default browser. The deep-link callback is accepted only with that nonce.
@@ -24,8 +42,9 @@ export function DesktopLoginPage() {
           // Auth store update triggers AppContent re-render → shows DesktopShell.
           // Initial workspace navigation happens in routes.tsx via IndexRedirect.
         }}
-        onGoogleLogin={handleGoogleLogin}
-        onBrowserLogin={handlePasskeyLogin}
+        onEmailLogin={localLogin ? handleEmailLogin : undefined}
+        onGoogleLogin={localLogin ? undefined : handleGoogleLogin}
+        onBrowserLogin={localLogin ? undefined : handlePasskeyLogin}
       />
     </div>
   );

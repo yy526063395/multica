@@ -53,6 +53,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     // workspace without flashing /select-workspace.
     await useWorkspaceStore.getState().restoreSlug();
 
+    // A fresh QR-only install has no API origin. Do not probe a stale token
+    // against any default server; wait for the user to pair with a PC.
+    if (!api.getBaseUrl()) {
+      api.setToken(null);
+      api.setRelayToken(null);
+      set({ user: null, isLoading: false });
+      return;
+    }
+
     const token = await getToken();
     if (!token) {
       set({ isLoading: false });

@@ -43,16 +43,6 @@ import { getToken } from "@/data/secure-storage";
 import { api } from "@/data/api";
 import { WSClient } from "./ws-client";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-if (!API_URL) {
-  // ApiClient already throws on this; keeping a defensive check here
-  // avoids a confusing "URL constructor failed" deep in WSClient.
-  throw new Error("EXPO_PUBLIC_API_URL is not set");
-}
-
-const DEFAULT_WS_URL = `${API_URL.replace(/^http/, "ws")}/ws`;
-
 const RealtimeContext = createContext<WSClient | null>(null);
 
 /** Subscribe to the realtime WebSocket. Returns null while disconnected
@@ -69,9 +59,10 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     s.activeSpaceId ? (s.spaces.find((x) => x.id === s.activeSpaceId) ?? null) : null,
   );
   const activeSpaceId = activeSpace?.id ?? null;
-  const effectiveWsUrl = activeSpace
-    ? `${getRelayApiBaseUrl(activeSpace).replace(/^http/, "ws")}/ws`
-    : DEFAULT_WS_URL;
+  const effectiveApiUrl = activeSpace ? getRelayApiBaseUrl(activeSpace) : api.getBaseUrl();
+  const effectiveWsUrl = effectiveApiUrl
+    ? `${effectiveApiUrl.replace(/^http/, "ws")}/ws`
+    : null;
   const effectiveRelayToken = activeSpace?.relayToken ?? null;
 
   const [connection, setConnection] = useState<{
@@ -96,7 +87,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const lastConnectedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
-    if (!userId || !wsSlug) return;
+    if (!userId || !wsSlug || !effectiveWsUrl) return;
 
     let cancelled = false;
     let ws: WSClient | null = null;
