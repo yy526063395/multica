@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useColorScheme } from "nativewind";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,9 +21,13 @@ import {
 } from "@/data/relay-spaces-store";
 import { i18n, useT } from "@/lib/i18n";
 import { mapAuthError } from "@/lib/auth-error";
+import { THEME } from "@/lib/theme";
 
 export default function Login() {
   const { t } = useT("auth");
+  const { colorScheme } = useColorScheme();
+  const mutedIconColor =
+    colorScheme === "dark" ? THEME.dark.mutedForeground : THEME.light.mutedForeground;
   const qc = useQueryClient();
   const sendCode = useAuthStore((s) => s.sendCode);
   const spaces = useRelaySpacesStore((s) => s.spaces);
@@ -56,6 +62,40 @@ export default function Login() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleDeleteSpace = (space: BoundSpace) => {
+    const label = `${space.workspaceName || space.workspaceSlug} (${space.hostName})`;
+    Alert.alert(
+      "删除远程空间",
+      `确定移除「${label}」的连接记录吗？`,
+      [
+        { text: "取消", style: "cancel" },
+        {
+          text: "删除",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              const wasActive = useRelaySpacesStore.getState().activeSpaceId === space.id;
+              const nextActive = await useRelaySpacesStore.getState().removeSpace(space.id);
+              if (wasActive) {
+                qc.clear();
+                api.setToken(null);
+                if (nextActive) {
+                  api.setBaseUrl(getRelayApiBaseUrl(nextActive));
+                  api.setRelayToken(nextActive.relayToken);
+                } else {
+                  api.setBaseUrl("");
+                  api.setRelayToken(null);
+                }
+                setError(null);
+              }
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            })();
+          },
+        },
+      ],
+    );
   };
 
   const onSubmit = async () => {
@@ -140,16 +180,28 @@ export default function Login() {
                   已绑定的远程空间
                 </Text>
                 {spaces.map((space) => (
-                  <Button
-                    key={space.id}
-                    variant="secondary"
-                    disabled={submitting}
-                    onPress={() => void handleConnectSpace(space)}
-                  >
-                    <Text>
-                      {space.workspaceName || space.workspaceSlug} ({space.hostName})
-                    </Text>
-                  </Button>
+                  <View key={space.id} className="flex-row items-center gap-2">
+                    <Button
+                      className="flex-1"
+                      variant="secondary"
+                      disabled={submitting}
+                      onPress={() => void handleConnectSpace(space)}
+                    >
+                      <Text numberOfLines={1}>
+                        {space.workspaceName || space.workspaceSlug} ({space.hostName})
+                      </Text>
+                    </Button>
+                    <Pressable
+                      disabled={submitting}
+                      hitSlop={6}
+                      onPress={() => handleDeleteSpace(space)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`删除 ${space.workspaceName || space.workspaceSlug}`}
+                      className="h-10 w-10 items-center justify-center rounded-lg border border-border bg-secondary active:opacity-70"
+                    >
+                      <Ionicons name="trash-outline" size={18} color={mutedIconColor} />
+                    </Pressable>
+                  </View>
                 ))}
               </View>
             ) : null}

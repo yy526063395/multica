@@ -15,6 +15,7 @@
  * 30s wall-clock tick — and we don't want every comment-author thumbnail
  * subscribing to that.
  */
+import { useState } from "react";
 import { Image, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColorScheme } from "nativewind";
@@ -90,6 +91,7 @@ function BareAvatar({
 }) {
   const { getName, getAvatarUrl } = useActorLookup();
   const { colorScheme } = useColorScheme();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   // Ionicons takes a hex string, not a className — go through THEME so the
   // glyph follows light/dark instead of locking to a single hardcoded zinc.
   const iconColor =
@@ -142,13 +144,14 @@ function BareAvatar({
     );
   }
 
-  if (url) {
+  if (url && url !== failedUrl) {
     return (
       <Image
         source={{ uri: url }}
         accessibilityLabel={displayName}
         style={{ width: size, height: size, borderRadius: radius }}
         className="bg-muted"
+        onError={() => setFailedUrl(url)}
       />
     );
   }

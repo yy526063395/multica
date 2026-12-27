@@ -25,24 +25,36 @@
  */
 
 let dynamicBaseUrl: string | null = null;
+let dynamicRelayToken: string | null = null;
 
 export function setAttachmentBaseUrl(baseUrl: string | null) {
   dynamicBaseUrl = baseUrl ? baseUrl.replace(/\/+$/, "") : null;
 }
 
+export function setAttachmentRelayToken(token: string | null) {
+  dynamicRelayToken = token && token.trim() ? token.trim() : null;
+}
+
 export function resolveAttachmentUrlWithBase(
   rawUrl: string | null | undefined,
   baseUrl: string,
+  relayToken?: string | null,
 ): string | null {
   if (!rawUrl) return null;
   if (!rawUrl.startsWith("/")) return rawUrl;
   const trimmedBaseUrl = baseUrl.replace(/\/+$/, "");
-  return `${trimmedBaseUrl}${rawUrl}`;
+  const resolved = `${trimmedBaseUrl}${rawUrl}`;
+  const token = relayToken?.trim();
+  if (!token || !trimmedBaseUrl || /(?:[?&])relay_token=/.test(resolved)) {
+    return resolved;
+  }
+  const sep = resolved.includes("?") ? "&" : "?";
+  return `${resolved}${sep}relay_token=${encodeURIComponent(token)}`;
 }
 
 export function resolveAttachmentUrl(
   rawUrl: string | null | undefined,
 ): string | null {
   const effectiveBase = dynamicBaseUrl ?? process.env.EXPO_PUBLIC_API_URL ?? "";
-  return resolveAttachmentUrlWithBase(rawUrl, effectiveBase);
+  return resolveAttachmentUrlWithBase(rawUrl, effectiveBase, dynamicRelayToken);
 }

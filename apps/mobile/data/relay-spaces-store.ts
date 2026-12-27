@@ -60,6 +60,42 @@ interface RelaySpacesState {
   getActiveSpace: () => BoundSpace | null;
 }
 
+export function getSpaceDedupeKey(
+  space: Pick<BoundSpace, "relayUrl" | "hostName" | "workspaceSlug" | "tunnelId">,
+): string {
+  const relayUrl = space.relayUrl.trim().replace(/\/+$/, "").toLowerCase();
+  const slug = space.workspaceSlug.trim().toLowerCase();
+  const host = space.hostName.trim().toLowerCase();
+  // Each QR pairing can mint a new tunnelId for the same PC + workspace.
+  // Deduplicate by relay + PC hostName + workspaceSlug so re-scanning updates
+  // the existing connection instead of creating duplicate entries.
+  if (host && slug) {
+    return `${relayUrl}|host:${host}|ws:${slug}`;
+  }
+  return `${relayUrl}|tunnel:${space.tunnelId}|ws:${slug}`;
+}
+
+function dedupeSpaces(spaces: BoundSpace[]): {
+  spaces: BoundSpace[];
+  remappedIds: Map<string, string>;
+} {
+  const sorted = [...spaces].sort((a, b) => (b.boundAt || 0) - (a.boundAt || 0));
+  const seen = new Map<string, BoundSpace>();
+  const remappedIds = new Map<string, string>();
+  const result: BoundSpace[] = [];
+  for (const space of sorted) {
+    const key = getSpaceDedupeKey(space);
+    const kept = seen.get(key);
+    if (kept) {
+      remappedIds.set(space.id, kept.id);
+      continue;
+    }
+    seen.set(key, space);
+    result.push(space);
+  }
+  return { spaces: result, remappedIds };
+}
+
 async function persistSpaces(spaces: BoundSpace[]) {
   await SecureStore.setItemAsync(SPACES_KEY, JSON.stringify(spaces));
 }
@@ -94,7 +130,18 @@ export const useRelaySpacesStore = create<RelaySpacesState>((set, get) => ({
       activeSpaceId = null;
     }
 
-    const active = spaces.find((s) => s.id === activeSpaceId) ?? null;
+    const deduped = dedupeSpaces(spaces);
+    const remappedActiveId =
+      activeSpaceId ? (deduped.remappedIds.get(activeSpaceId) ?? activeSpaceId) : null;
+    spaces = deduped.spaces;
+    if (deduped.remappedIds.size > 0) {
+      await persistSpaces(spaces).catch(() => {});
+    }
+
+    const active = spaces.find((s) => s.id === remappedActiveId) ?? null;
+    if (active && remappedActiveId !== activeSpaceId) {
+      await SecureStore.setItemAsync(ACTIVE_SPACE_KEY, active.id).catch(() => {});
+    }
     set({
       spaces,
       activeSpaceId: active ? active.id : null,
@@ -105,12 +152,13 @@ export const useRelaySpacesStore = create<RelaySpacesState>((set, get) => ({
 
   bindAndActivateSpace: async (input) => {
     const relayUrl = input.relayUrl.trim().replace(/\/+$/, "");
-    const existing = get().spaces.find(
-      (s) =>
-        s.relayUrl === relayUrl &&
-        s.tunnelId === input.tunnelId &&
-        s.workspaceSlug === input.workspaceSlug,
-    );
+    const nextKey = getSpaceDedupeKey({
+      relayUrl,
+      tunnelId: input.tunnelId,
+      hostName: input.hostName,
+      workspaceSlug: input.workspaceSlug,
+    });
+    const existing = get().spaces.find((s) => getSpaceDedupeKey(s) === nextKey);
     const id = existing?.id ?? `${input.tunnelId}:${input.workspaceSlug}`;
     const space: BoundSpace = {
       ...input,
@@ -120,7 +168,7 @@ export const useRelaySpacesStore = create<RelaySpacesState>((set, get) => ({
     };
     const nextSpaces = [
       space,
-      ...get().spaces.filter((s) => s.id !== id),
+      ...get().spaces.filter((s) => s.id !== id && getSpaceDedupeKey(s) !== nextKey),
     ];
     set({ spaces: nextSpaces, activeSpaceId: id, hydrated: true });
     await persistSpaces(nextSpaces);

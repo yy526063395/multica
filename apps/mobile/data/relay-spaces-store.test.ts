@@ -105,4 +105,67 @@ describe("relay-spaces-store", () => {
     expect(nextActive?.id).toBe(s2.id);
     expect(useRelaySpacesStore.getState().spaces).toHaveLength(1);
   });
+
+  it("replaces an existing connection when re-scanning the same device with a new tunnelId", async () => {
+    const first = await useRelaySpacesStore.getState().bindAndActivateSpace({
+      relayUrl: "http://116.62.37.15:8080/",
+      tunnelId: "t-old",
+      relayToken: "rt-old",
+      hostName: "kdcatdeMacBook-Air.local",
+      workspaceSlug: "11",
+      workspaceName: "11",
+      authToken: "jwt-old",
+    });
+    const second = await useRelaySpacesStore.getState().bindAndActivateSpace({
+      relayUrl: "http://116.62.37.15:8080",
+      tunnelId: "t-new",
+      relayToken: "rt-new",
+      hostName: "kdcatdeMacBook-Air.local",
+      workspaceSlug: "11",
+      workspaceName: "11",
+      authToken: "jwt-new",
+    });
+
+    expect(useRelaySpacesStore.getState().spaces).toHaveLength(1);
+    expect(second.id).toBe(first.id);
+    expect(second.tunnelId).toBe("t-new");
+    expect(second.relayToken).toBe("rt-new");
+    expect(useRelaySpacesStore.getState().activeSpaceId).toBe(second.id);
+  });
+
+  it("deduplicates legacy duplicate connections on hydrate and keeps the newest", async () => {
+    storage.set(
+      "multica_relay_spaces_v1",
+      JSON.stringify([
+        {
+          id: "t1:11",
+          relayUrl: "http://116.62.37.15:8080",
+          tunnelId: "t1",
+          relayToken: "rt1",
+          hostName: "kdcatdeMacBook-Air.local",
+          workspaceSlug: "11",
+          workspaceName: "11",
+          authToken: "jwt1",
+          boundAt: 100,
+        },
+        {
+          id: "t2:11",
+          relayUrl: "http://116.62.37.15:8080",
+          tunnelId: "t2",
+          relayToken: "rt2",
+          hostName: "kdcatdeMacBook-Air.local",
+          workspaceSlug: "11",
+          workspaceName: "11",
+          authToken: "jwt2",
+          boundAt: 200,
+        },
+      ]),
+    );
+    storage.set("multica_relay_active_space_id_v1", "t1:11");
+
+    const active = await useRelaySpacesStore.getState().hydrate();
+    expect(useRelaySpacesStore.getState().spaces).toHaveLength(1);
+    expect(active?.tunnelId).toBe("t2");
+    expect(useRelaySpacesStore.getState().activeSpaceId).toBe("t2:11");
+  });
 });

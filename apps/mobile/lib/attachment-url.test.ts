@@ -62,6 +62,33 @@ describe("resolveAttachmentUrlWithBase", () => {
       resolveAttachmentUrlWithBase("/api/attachments/att-1/download", ""),
     ).toBe("/api/attachments/att-1/download");
   });
+
+  it("appends relay_token for server-relative paths when a relay token is set", () => {
+    expect(
+      resolveAttachmentUrlWithBase(
+        "/api/agent-avatars/v1/438.png",
+        "https://relay.example.test/t/tun-1",
+        "tok abc",
+      ),
+    ).toBe("https://relay.example.test/t/tun-1/api/agent-avatars/v1/438.png?relay_token=tok%20abc");
+    expect(
+      resolveAttachmentUrlWithBase(
+        "/api/attachments/att-1/download?dl=1",
+        "https://relay.example.test/t/tun-1",
+        "tok123",
+      ),
+    ).toBe("https://relay.example.test/t/tun-1/api/attachments/att-1/download?dl=1&relay_token=tok123");
+  });
+
+  it("does not append relay_token to already-absolute URLs", () => {
+    expect(
+      resolveAttachmentUrlWithBase(
+        "https://cdn.example.test/avatar.png",
+        "https://relay.example.test/t/tun-1",
+        "tok123",
+      ),
+    ).toBe("https://cdn.example.test/avatar.png");
+  });
 });
 
 describe("composer file chip — completed non-image attachment", () => {

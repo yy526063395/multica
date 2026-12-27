@@ -79,6 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       "expo-localization",
       "expo-secure-store",
+      "./plugins/with-live-activity",
       "@react-native-community/datetimepicker",
       "react-native-enriched-markdown",
       [

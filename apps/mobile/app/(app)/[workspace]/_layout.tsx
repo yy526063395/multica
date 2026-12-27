@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ComponentProps } from "react";
+import { AppState } from "react-native";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceListOptions } from "@/data/queries/workspaces";
 import { useWorkspaceStore } from "@/data/workspace-store";
 import { RealtimeProvider } from "@/data/realtime/realtime-provider";
@@ -13,6 +14,9 @@ import { useProjectsRealtime } from "@/data/realtime/use-projects-realtime";
 import { usePinsRealtime } from "@/data/realtime/use-pins-realtime";
 import { usePresenceRealtime } from "@/data/realtime/use-presence-realtime";
 import { useWorkspacePresencePrefetch } from "@/lib/use-workspace-presence-prefetch";
+import { agentTaskSnapshotOptions } from "@/data/queries/agent-task-snapshot";
+import { agentListOptions } from "@/data/queries/agents";
+import { buildLiveActivityPayload, syncLiveActivity } from "@/lib/live-activity";
 import { ModalCloseButton } from "@/components/ui/modal-close-button";
 import { useNewIssueDraftResetOnWorkspaceChange } from "@/data/stores/new-issue-draft-store";
 import { useNewProjectDraftResetOnWorkspaceChange } from "@/data/stores/new-project-draft-store";
@@ -77,6 +81,64 @@ export const unstable_settings = { anchor: "(tabs)" } as const;
  *
  * Add new realtime feature hooks here as they land (issue, chat, etc).
  */
+function LiveActivitySync() {
+  const wsId = useWorkspaceStore((s) => s.currentWorkspaceId);
+  const queryClient = useQueryClient();
+  const { data: tasks } = useQuery(agentTaskSnapshotOptions(wsId));
+  const { data: agents } = useQuery(agentListOptions(wsId));
+  const payload = wsId ? buildLiveActivityPayload(wsId, tasks, agents) : null;
+  const payloadKey = payload
+    ? JSON.stringify([
+        payload.workspaceId,
+        payload.statusKey,
+        payload.taskCount,
+        payload.agentName,
+        payload.agentAvatarEmoji,
+        payload.agentAvatarUrl,
+      ])
+    : "";
+  const lastKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (lastKeyRef.current === payloadKey) return;
+    lastKeyRef.current = payloadKey;
+    void syncLiveActivity(payload);
+  }, [payloadKey, payload]);
+
+  const hasActiveTask = Boolean(payload);
+
+  // While any task is active, gently poll the snapshot so a dropped WS event
+  // (e.g. phone momentarily backgrounded/relay reconnecting) can never leave
+  // the Dynamic Island stuck on a stale status.
+  useEffect(() => {
+    if (!wsId || !hasActiveTask) return;
+    const timer = setInterval(() => {
+      void queryClient.invalidateQueries({ queryKey: ["agent-task-snapshot", wsId] });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [wsId, hasActiveTask, queryClient]);
+
+  // Refresh immediately when returning to foreground.
+  useEffect(() => {
+    if (!wsId) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void queryClient.invalidateQueries({ queryKey: ["agent-task-snapshot", wsId] });
+      }
+    });
+    return () => sub.remove();
+  }, [wsId, queryClient]);
+
+  useEffect(() => {
+    return () => {
+      lastKeyRef.current = null;
+      void syncLiveActivity(null);
+    };
+  }, []);
+
+  return null;
+}
+
 function RealtimeSubscriptions() {
   useInboxRealtime();
   useIssuesRealtime();
@@ -90,7 +152,7 @@ function RealtimeSubscriptions() {
   // the deliberately-skipped high-frequency events.
   useWorkspacePresencePrefetch();
   usePresenceRealtime();
-  return null;
+  return <LiveActivitySync />;
 }
 
 /**

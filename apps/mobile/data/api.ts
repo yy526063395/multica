@@ -141,7 +141,7 @@ import { getCurrentSlug, getCurrentWorkspaceId } from "./workspace-store";
 import { parseWithFallback } from "@/lib/parse-response";
 import { createRequestId } from "@/lib/request-id";
 import { buildCommentUpdateBody } from "./revision";
-import { setAttachmentBaseUrl } from "@/lib/attachment-url";
+import { setAttachmentBaseUrl, setAttachmentRelayToken } from "@/lib/attachment-url";
 
 // Optional for direct-connect development. QR-only builds start without a
 // server address; pairing sets the relay tunnel URL before any API request.
@@ -209,6 +209,7 @@ class ApiClient {
 
   setRelayToken(token: string | null) {
     this.relayToken = token;
+    setAttachmentRelayToken(this.relayToken);
   }
 
   getRelayToken(): string | null {

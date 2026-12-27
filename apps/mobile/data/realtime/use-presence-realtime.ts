@@ -52,12 +52,17 @@ export function usePresenceRealtime() {
         ws.on("agent:restored", invalidateAgents),
 
         // Task lifecycle — drives the workload dimension of presence and the
-        // reserved-for-P1 peek sheet. progress / message intentionally absent.
+        // Dynamic Island Live Activity. progress / message intentionally absent.
         ws.on("task:queued", invalidateSnapshot),
         ws.on("task:dispatch", invalidateSnapshot),
+        ws.on("task:running", invalidateSnapshot),
         ws.on("task:completed", invalidateSnapshot),
         ws.on("task:failed", invalidateSnapshot),
         ws.on("task:cancelled", invalidateSnapshot),
+        // Chat replies can land before or without a separate snapshot refresh;
+        // keep the active task snapshot & Dynamic Island immediately in sync.
+        ws.on("chat:done", invalidateSnapshot),
+        ws.on("chat:cancel_finalized", invalidateSnapshot),
 
         // Recover all presence inputs after missed sweeper transitions.
         ws.onReconnect(() => {
