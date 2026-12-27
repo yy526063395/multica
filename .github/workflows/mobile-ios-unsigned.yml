@@ -44,6 +44,15 @@ on:
         required: false
         type: string
         default: ""
+      runner:
+        description: "GitHub Actions macOS runner label"
+        required: false
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-latest
+          - macos-15-intel
 
 permissions:
   contents: read
@@ -54,7 +63,7 @@ concurrency:
 
 jobs:
   build-unsigned-ipa:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     defaults:
       run:
