@@ -3,9 +3,11 @@ name: Build Unsigned iOS IPA
 # Builds an unsigned Release .ipa on GitHub Actions macOS runners for
 # free sideloading with AltStore, SideStore, or Sideloadly.
 #
-# Trigger manually from the Actions tab ("Run workflow"). Because macOS
-# runners are slower and consume more minutes on private repos, this
-# workflow is intentionally manual-only (workflow_dispatch).
+# Trigger manually from the Actions tab ("Run workflow"), or push changes
+# under .github/workflows/mobile-ios-unsigned.yml or apps/mobile/**.
+# Includes QR scanner (expo-camera) and relay multi-space binding.
+# macOS runners are slower and consume more minutes on private repos, so this
+# workflow does not run on unrelated repo commits.
 #
 # Note: iOS still requires a valid code signature to install/launch on a
 # real device. Each user signs this .ipa with their own Apple ID during
