@@ -68,6 +68,7 @@ playwright/.cache/
 .tool-versions
 .vscode/
 .cursor/
+.workbuddy-ai/
 
 # feature tracking
 _features/
