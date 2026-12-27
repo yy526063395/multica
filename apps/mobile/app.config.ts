@@ -47,6 +47,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // the intended team on every `scripts/ios-run.sh` run, which also repairs
       // an already-mispinned checkout.
       appleTeamId: process.env.EXPO_APPLE_TEAM_ID,
+      infoPlist: {
+        NSAppTransportSecurity: {
+          NSAllowsArbitraryLoads: true,
+        },
+      },
       // Per-variant bundle id overrides exist for one reason: an Apple ID
       // can only sign bundle prefixes it owns, so contributors not on the
       // Multica Apple Developer team (and external users self-building a
@@ -65,6 +70,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [
       "expo-router",
       "expo-image",
+      [
+        "expo-camera",
+        {
+          cameraPermission:
+            "Allow Multica to use the camera to scan Remote Connect QR codes.",
+        },
+      ],
       "expo-localization",
       "expo-secure-store",
       "@react-native-community/datetimepicker",

@@ -24,7 +24,11 @@
  *                             base before joining).
  */
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
+let dynamicBaseUrl: string | null = null;
+
+export function setAttachmentBaseUrl(baseUrl: string | null) {
+  dynamicBaseUrl = baseUrl ? baseUrl.replace(/\/+$/, "") : null;
+}
 
 export function resolveAttachmentUrlWithBase(
   rawUrl: string | null | undefined,
@@ -39,5 +43,6 @@ export function resolveAttachmentUrlWithBase(
 export function resolveAttachmentUrl(
   rawUrl: string | null | undefined,
 ): string | null {
-  return resolveAttachmentUrlWithBase(rawUrl, API_URL);
+  const effectiveBase = dynamicBaseUrl ?? process.env.EXPO_PUBLIC_API_URL ?? "";
+  return resolveAttachmentUrlWithBase(rawUrl, effectiveBase);
 }

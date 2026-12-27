@@ -50,6 +50,12 @@ import {
   type ThemeMode,
 } from "../shared/window-chrome";
 import { APP_MENU_COMMAND_CHANNEL, type AppMenuCommand } from "../shared/app-menu";
+import { DesktopRelayClient } from "./relay-client";
+import {
+  RELAY_CHANNELS,
+  type RelayRefreshPairConfig,
+  type RelayStartConfig,
+} from "../shared/relay-types";
 import {
   sanitizeTrayActiveTasks,
   TRAY_ACTIVE_TASKS_REPORT_CHANNEL,
@@ -1693,6 +1699,28 @@ function startPrimaryInstance(): void {
         dynamicIslandState.pushPreview(kind, getEffectiveLocale());
       },
     );
+
+    const relayClient = new DesktopRelayClient();
+    relayClient.onStatusChanged((nextStatus) => {
+      for (const win of mainWindows.all()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(RELAY_CHANNELS.STATUS_CHANGED, nextStatus);
+        }
+      }
+    });
+    ipcMain.handle(RELAY_CHANNELS.GET_STATUS, () => relayClient.getStatus());
+    ipcMain.handle(RELAY_CHANNELS.START, (_event, config: RelayStartConfig) =>
+      relayClient.start(config),
+    );
+    ipcMain.handle(RELAY_CHANNELS.STOP, () => relayClient.stop());
+    ipcMain.handle(
+      RELAY_CHANNELS.REFRESH_PAIR,
+      (_event, config?: RelayRefreshPairConfig) =>
+        relayClient.refreshPair(config),
+    );
+    app.on("before-quit", () => {
+      relayClient.stop();
+    });
 
     // Main owns foreground detection and item-level dedupe. Every renderer
     // has its own WebSocket and `document.hasFocus()` only describes that one

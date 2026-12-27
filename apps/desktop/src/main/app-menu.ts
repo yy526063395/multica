@@ -52,6 +52,7 @@ export interface AppMenuCopy {
   agents: string;
   runtimes: string;
   localDaemonMonitor: string;
+  remoteConnect: string;
   window: string;
   minimize: string;
   zoom: string;
@@ -110,6 +111,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "Agents",
     runtimes: "Local Runtimes",
     localDaemonMonitor: "Local Daemon Monitor…",
+    remoteConnect: "Remote Connect (QR)…",
     window: "Window",
     minimize: "Minimize",
     zoom: "Zoom",
@@ -166,6 +168,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "智能体",
     runtimes: "本地运行时",
     localDaemonMonitor: "本地 Daemon 监控…",
+    remoteConnect: "远程连接（扫码）…",
     window: "窗口",
     minimize: "最小化",
     zoom: "缩放",
@@ -222,6 +225,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "智能體",
     runtimes: "本機執行環境",
     localDaemonMonitor: "本機 Daemon 監控…",
+    remoteConnect: "遠端連線（掃碼）…",
     window: "視窗",
     minimize: "最小化",
     zoom: "縮放",
@@ -278,6 +282,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "エージェント",
     runtimes: "ローカルランタイム",
     localDaemonMonitor: "ローカル Daemon モニター…",
+    remoteConnect: "リモート接続 (QR)…",
     window: "ウィンドウ",
     minimize: "しまう",
     zoom: "拡大/縮小",
@@ -334,6 +339,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "에이전트",
     runtimes: "로컬 런타임",
     localDaemonMonitor: "로컬 Daemon 모니터…",
+    remoteConnect: "원격 연결 (QR)…",
     window: "윈도우",
     minimize: "최소화",
     zoom: "확대/축소",
@@ -390,6 +396,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "Agents",
     runtimes: "Runtimes locaux",
     localDaemonMonitor: "Moniteur Daemon local…",
+    remoteConnect: "Connexion à distance (QR)…",
     window: "Fenêtre",
     minimize: "Réduire",
     zoom: "Zoom",
@@ -446,6 +453,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "Agentes",
     runtimes: "Entornos locales",
     localDaemonMonitor: "Monitor de Daemon local…",
+    remoteConnect: "Conexión remota (QR)…",
     window: "Ventana",
     minimize: "Minimizar",
     zoom: "Zoom",
@@ -502,6 +510,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "Агенты",
     runtimes: "Локальные рантаймы",
     localDaemonMonitor: "Монитор локального Daemon…",
+    remoteConnect: "Удалённое подключение (QR)…",
     window: "Окно",
     minimize: "Свернуть",
     zoom: "Масштаб",
@@ -558,6 +567,7 @@ const APP_MENU_COPY: Record<DialogLocale, AppMenuCopy> = {
     agents: "Agentes",
     runtimes: "Runtimes locais",
     localDaemonMonitor: "Monitor do Daemon local…",
+    remoteConnect: "Conexão remota (QR)…",
     window: "Janela",
     minimize: "Minimizar",
     zoom: "Zoom",
@@ -810,6 +820,10 @@ export function buildApplicationMenuTemplate(
     {
       label: copy.localDaemonMonitor,
       click: () => onCommand("open-daemon-panel"),
+    },
+    {
+      label: copy.remoteConnect,
+      click: () => onCommand("open-remote-connect"),
     },
   ];
 

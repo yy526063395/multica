@@ -96,6 +96,10 @@ export default function RootLayout() {
                         <Stack.Screen name="index" />
                         <Stack.Screen name="(auth)" />
                         <Stack.Screen name="(app)" />
+                        <Stack.Screen
+                          name="scan-qr"
+                          options={{ presentation: "modal", headerShown: false }}
+                        />
                       </Stack>
                       <PortalHost />
                     </LightboxProvider>

@@ -59,6 +59,8 @@ export interface WSClientOptions {
   getToken?: () => string | null;
   /** Workspace slug — server resolves to UUID and gates membership. */
   workspaceSlug: string;
+  /** Optional relay token passed as query param when routing through the relay. */
+  relayToken?: string | null;
   /** Mobile app version, surfaced to server logs for debuggability. */
   clientVersion?: string;
   logger?: Logger;
@@ -244,6 +246,9 @@ export class WSClient {
     url.searchParams.set("client_os", "ios");
     if (this.opts.clientVersion) {
       url.searchParams.set("client_version", this.opts.clientVersion);
+    }
+    if (this.opts.relayToken) {
+      url.searchParams.set("relay_token", this.opts.relayToken);
     }
     // Tells the server this client subscribes to the runs it shows, so it can
     // stop receiving every other run's transcript frames (MUL-11279).

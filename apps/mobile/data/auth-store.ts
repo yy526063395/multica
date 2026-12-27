@@ -15,6 +15,7 @@ import { api, ApiError } from "./api";
 import { clearToken, getToken, setToken } from "./secure-storage";
 import { invalidateSessionEpoch } from "./session-epoch";
 import { useWorkspaceStore } from "./workspace-store";
+import { getRelayApiBaseUrl, useRelaySpacesStore } from "./relay-spaces-store";
 
 interface AuthState {
   user: User | null;
@@ -33,6 +34,20 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
 
   initialize: async () => {
+    // Hydrate any bound remote relay spaces first so requests route through
+    // the active space's relay tunnel from the very first getMe() call.
+    const activeSpace = await useRelaySpacesStore.getState().hydrate();
+    if (activeSpace) {
+      api.setBaseUrl(getRelayApiBaseUrl(activeSpace));
+      api.setRelayToken(activeSpace.relayToken);
+      if (activeSpace.workspaceSlug) {
+        await useWorkspaceStore.getState().setCurrentWorkspace("", activeSpace.workspaceSlug);
+      }
+      if (activeSpace.authToken) {
+        await setToken(activeSpace.authToken);
+      }
+    }
+
     // Restore the persisted workspace slug alongside the auth token so the
     // entry redirect (app/index.tsx) can route directly to the last-used
     // workspace without flashing /select-workspace.

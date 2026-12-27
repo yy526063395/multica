@@ -20,6 +20,7 @@ export const APP_MENU_COMMANDS = [
   "go-runtimes",
   "open-daemon-panel",
   "open-daemon-logs",
+  "open-remote-connect",
   "open-updates-settings",
 ] as const;
 

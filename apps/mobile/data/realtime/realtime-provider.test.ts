@@ -28,6 +28,11 @@ vi.mock("@react-native-community/netinfo", () => ({
 }));
 vi.mock("@/data/auth-store", () => ({ useAuthStore: () => lifecycle.userId }));
 vi.mock("@/data/workspace-store", () => ({ useWorkspaceStore: () => lifecycle.wsSlug }));
+vi.mock("@/data/relay-spaces-store", () => ({
+  useRelaySpacesStore: () => null,
+  getRelayApiBaseUrl: (s: { relayUrl: string; tunnelId: string }) =>
+    `${s.relayUrl.replace(/\/+$/, "")}/t/${s.tunnelId}`,
+}));
 vi.mock("@/data/secure-storage", () => ({ getToken: async () => "token" }));
 vi.mock("@/data/api", () => ({ api: { getToken: () => "token" } }));
 

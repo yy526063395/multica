@@ -747,11 +747,24 @@ const updaterAPI = {
     ipcRenderer.invoke("updater:check"),
 };
 
+const relayAPI = {
+  getStatus: () => ipcRenderer.invoke("relay:get-status"),
+  start: (config: unknown) => ipcRenderer.invoke("relay:start", config),
+  stop: () => ipcRenderer.invoke("relay:stop"),
+  refreshPair: (config?: unknown) => ipcRenderer.invoke("relay:refresh-pair", config),
+  onStatusChanged: (callback: (status: unknown) => void) => {
+    const handler = (_: unknown, status: unknown) => callback(status);
+    ipcRenderer.on("relay:status-changed", handler);
+    return () => ipcRenderer.removeListener("relay:status-changed", handler);
+  },
+};
+
 if (process.contextIsolated) {
   contextBridge.exposeInMainWorld("electron", electronAPI);
   contextBridge.exposeInMainWorld("desktopAPI", desktopAPI);
   contextBridge.exposeInMainWorld("daemonAPI", daemonAPI);
   contextBridge.exposeInMainWorld("updater", updaterAPI);
+  contextBridge.exposeInMainWorld("relayAPI", relayAPI);
 } else {
   // @ts-expect-error - fallback for non-isolated context
   window.electron = electronAPI;
@@ -761,4 +774,6 @@ if (process.contextIsolated) {
   window.daemonAPI = daemonAPI;
   // @ts-expect-error - fallback for non-isolated context
   window.updater = updaterAPI;
+  // @ts-expect-error - fallback for non-isolated context
+  window.relayAPI = relayAPI;
 }

@@ -3,20 +3,58 @@ import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { Button } from "@/components/ui/button";
 import { MulticaLogo } from "@/components/brand/multica-logo";
+import { api } from "@/data/api";
+import { setToken } from "@/data/secure-storage";
 import { useAuthStore } from "@/data/auth-store";
+import { useWorkspaceStore } from "@/data/workspace-store";
+import {
+  getRelayApiBaseUrl,
+  useRelaySpacesStore,
+  type BoundSpace,
+} from "@/data/relay-spaces-store";
 import { i18n, useT } from "@/lib/i18n";
 import { mapAuthError } from "@/lib/auth-error";
 
 export default function Login() {
   const { t } = useT("auth");
+  const qc = useQueryClient();
   const sendCode = useAuthStore((s) => s.sendCode);
+  const spaces = useRelaySpacesStore((s) => s.spaces);
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleConnectSpace = async (space: BoundSpace) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await useRelaySpacesStore.getState().activateSpace(space.id);
+      api.setBaseUrl(getRelayApiBaseUrl(space));
+      api.setRelayToken(space.relayToken);
+      qc.clear();
+      if (space.authToken) {
+        await setToken(space.authToken);
+        api.setToken(space.authToken);
+        const user = await api.getMe();
+        useAuthStore.getState().setUser(user);
+        if (space.workspaceSlug) {
+          await useWorkspaceStore.getState().setCurrentWorkspace("", space.workspaceSlug);
+          router.replace(`/${space.workspaceSlug}/inbox`);
+        } else {
+          router.replace("/select-workspace");
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "连接远程空间失败，请确认电脑端在线");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const onSubmit = async () => {
     const trimmed = email.trim();
@@ -80,6 +118,37 @@ export default function Login() {
           >
             <Text>{submitting ? t("login.sending") : t("login.send_code")}</Text>
           </Button>
+
+          <View className="pt-2 border-t border-border gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={submitting}
+              onPress={() => router.push("/scan-qr")}
+            >
+              <Text>扫码连接电脑端（绑定空间）</Text>
+            </Button>
+
+            {spaces.length > 0 ? (
+              <View className="gap-2 pt-1">
+                <Text className="text-xs text-muted-foreground">
+                  已绑定的远程空间
+                </Text>
+                {spaces.map((space) => (
+                  <Button
+                    key={space.id}
+                    variant="secondary"
+                    disabled={submitting}
+                    onPress={() => void handleConnectSpace(space)}
+                  >
+                    <Text>
+                      {space.workspaceName || space.workspaceSlug} ({space.hostName})
+                    </Text>
+                  </Button>
+                ))}
+              </View>
+            ) : null}
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

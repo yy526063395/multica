@@ -141,6 +141,7 @@ import { getCurrentSlug, getCurrentWorkspaceId } from "./workspace-store";
 import { parseWithFallback } from "@/lib/parse-response";
 import { createRequestId } from "@/lib/request-id";
 import { buildCommentUpdateBody } from "./revision";
+import { setAttachmentBaseUrl } from "@/lib/attachment-url";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -197,8 +198,27 @@ export interface ApiClientOptions {
 }
 
 class ApiClient {
+  private baseUrl: string = (API_URL ?? "").replace(/\/+$/, "");
+  private relayToken: string | null = null;
   private token: string | null = null;
   private options: ApiClientOptions = {};
+
+  setBaseUrl(url: string) {
+    this.baseUrl = url.trim().replace(/\/+$/, "");
+    setAttachmentBaseUrl(this.baseUrl);
+  }
+
+  getBaseUrl(): string {
+    return this.baseUrl;
+  }
+
+  setRelayToken(token: string | null) {
+    this.relayToken = token;
+  }
+
+  getRelayToken(): string | null {
+    return this.relayToken;
+  }
 
   setToken(token: string | null) {
     this.token = token;
@@ -233,6 +253,9 @@ class ApiClient {
     };
     if (this.token) {
       headers["Authorization"] = `Bearer ${this.token}`;
+    }
+    if (this.relayToken) {
+      headers["X-Relay-Token"] = this.relayToken;
     }
     // Backend middleware (server/internal/middleware/workspace.go) resolves
     // slug → ws UUID and gates membership. Mirrors packages/core/api/client.ts.
@@ -271,7 +294,7 @@ class ApiClient {
 
     let res: Response;
     try {
-      res = await fetch(`${API_URL}${path}`, {
+      res = await fetch(`${this.baseUrl}${path}`, {
         ...init,
         signal: controller.signal,
         headers,
@@ -1376,6 +1399,7 @@ class ApiClient {
       "X-Request-ID": rid,
     };
     if (this.token) headers["Authorization"] = `Bearer ${this.token}`;
+    if (this.relayToken) headers["X-Relay-Token"] = this.relayToken;
     const slug = getCurrentSlug();
     if (slug) {
       headers["X-Workspace-Slug"] = slug;
@@ -1395,7 +1419,7 @@ class ApiClient {
 
     console.log(`[api] → POST ${path}`, { rid, filename: asset.name });
 
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers,
       body: formData,

@@ -42,6 +42,11 @@ import type {
   WorkspacePathRequest,
 } from "../shared/workspace-window";
 import type { AppMenuCommand } from "../shared/app-menu";
+import type {
+  RelayRefreshPairConfig,
+  RelayStartConfig,
+  RelayStatus,
+} from "../shared/relay-types";
 import type { TrayActiveTaskSummary } from "../shared/daemon-tray";
 import type { ThemeMode } from "../shared/window-chrome";
 import type {
@@ -363,12 +368,21 @@ interface UpdaterAPI {
   checkForUpdates: () => Promise<ManualUpdateCheckResult>;
 }
 
+interface RelayAPI {
+  getStatus: () => Promise<RelayStatus>;
+  start: (config: RelayStartConfig) => Promise<RelayStatus>;
+  stop: () => Promise<RelayStatus>;
+  refreshPair: (config?: RelayRefreshPairConfig) => Promise<RelayStatus>;
+  onStatusChanged: (callback: (status: RelayStatus) => void) => () => void;
+}
+
 declare global {
   interface Window {
     electron: ElectronAPI;
     desktopAPI: DesktopAPI;
     daemonAPI: DaemonAPI;
     updater: UpdaterAPI;
+    relayAPI?: RelayAPI;
   }
 }
 

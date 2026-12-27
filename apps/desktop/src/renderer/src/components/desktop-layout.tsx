@@ -43,6 +43,7 @@ import {
 } from "@multica/views/layout";
 import { SearchCommand } from "@multica/views/search";
 import { FloatingChat } from "@multica/views/chat/floating-chat";
+import { RemoteConnectDialog } from "./remote-connect-dialog";
 import { canUseFloatingChatSurface } from "@multica/views/chat/floating-chat-visibility";
 import { StarPrompt } from "@multica/views/star-prompt";
 import { WorkspaceTrialNotices } from "@multica/views/billing";
@@ -396,9 +397,11 @@ function DesktopGuestRoleSync({
 function DesktopAppMenuBridge({
   slug,
   onOpenDaemonLogs,
+  onOpenRemoteConnect,
 }: {
   slug: string;
   onOpenDaemonLogs: () => void;
+  onOpenRemoteConnect: () => void;
 }) {
   const { toggleSidebar } = useSidebar();
   const shell = useAppShell();
@@ -410,8 +413,22 @@ function DesktopAppMenuBridge({
   if (!workspace?.id) guestRef.current = false;
   const workspacePaths = useMemo(() => paths.workspace(slug), [slug]);
 
-  const depsRef = useRef({ navigation, toggleNav, v1Enabled, workspacePaths, onOpenDaemonLogs });
-  depsRef.current = { navigation, toggleNav, v1Enabled, workspacePaths, onOpenDaemonLogs };
+  const depsRef = useRef({
+    navigation,
+    toggleNav,
+    v1Enabled,
+    workspacePaths,
+    onOpenDaemonLogs,
+    onOpenRemoteConnect,
+  });
+  depsRef.current = {
+    navigation,
+    toggleNav,
+    v1Enabled,
+    workspacePaths,
+    onOpenDaemonLogs,
+    onOpenRemoteConnect,
+  };
 
   useEffect(() => {
     return window.desktopAPI.onAppMenuCommand?.((command: AppMenuCommand) => {
@@ -422,6 +439,7 @@ function DesktopAppMenuBridge({
         v1Enabled: isV1,
         workspacePaths: p,
         onOpenDaemonLogs: openLogs,
+        onOpenRemoteConnect: openRemote,
       } = depsRef.current;
       const canUseFloatingChat = () =>
         !isGuest &&
@@ -505,6 +523,9 @@ function DesktopAppMenuBridge({
           return;
         case "open-daemon-logs":
           openLogs();
+          return;
+        case "open-remote-connect":
+          openRemote();
           return;
         case "open-updates-settings":
           nav.push(`${p.settings()}?tab=updates`);
@@ -640,6 +661,7 @@ export function DesktopShell() {
   useNativeNavigationGestures();
   useNavigationInputBindings();
   const [daemonLogsOpen, setDaemonLogsOpen] = useState(false);
+  const [remoteConnectOpen, setRemoteConnectOpen] = useState(false);
 
   // Reactive read of current workspace slug from the platform singleton.
   // On first mount, it is null until WorkspaceRouteLayout (inside the tab
@@ -721,6 +743,7 @@ export function DesktopShell() {
                     <DesktopAppMenuBridge
                       slug={slug}
                       onOpenDaemonLogs={() => setDaemonLogsOpen(true)}
+                      onOpenRemoteConnect={() => setRemoteConnectOpen(true)}
                     />
                   )}
                   {slug && <DesktopTrayTasksBridge slug={slug} />}
@@ -806,6 +829,15 @@ export function DesktopShell() {
         <DesktopDaemonLogsDialog
           open={daemonLogsOpen}
           onOpenChange={setDaemonLogsOpen}
+        />
+        <RemoteConnectDialog
+          open={remoteConnectOpen}
+          onOpenChange={setRemoteConnectOpen}
+          targetApiUrl={
+            window.desktopAPI?.runtimeConfig?.ok
+              ? window.desktopAPI.runtimeConfig.config.apiUrl
+              : ""
+          }
         />
         <WindowOverlay />
         </ProjectActivityProvider>
