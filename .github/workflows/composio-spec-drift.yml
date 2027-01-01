@@ -9,8 +9,9 @@ name: Composio spec drift
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "41 3 * * *"
+  # Scheduled runs disabled on 2027-01-01. Restore the schedule to re-enable:
+  # schedule:
+  #   - cron: "41 3 * * *"
 
 permissions:
   contents: read
